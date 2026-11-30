@@ -39,6 +39,7 @@ export default function App() {
   // 지도에서 누른 앨범을 화면 가운데에 띄운 상태 (from: 원래 있던 화면 위치)
   const [focus, setFocus] = useState<{ dropId: string; from: { x: number; y: number } | null; leaving: boolean } | null>(null);
   const [composing, setComposing] = useState(false);
+  const [queue, setQueue] = useState<string[] | null>(null); // 전체듣기 중인 드랍 순서
   const [freshId, setFreshId] = useState<string | null>(null);
   const [toast, setToast] = useState('');
   const [now, setNow] = useState(() => Date.now());
@@ -52,11 +53,14 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToast(''), 3500);
   }, []);
   const fail = useCallback((message: string) => {
+    setQueue(null);
     setFocus(null);
     notify(message);
   }, [notify]);
   const closeFocus = useCallback(() => setFocus(null), []);
-  const player = usePlayer(fail, closeFocus); // 30초가 끝나면 앨범이 제자리로
+  const endedRef = useRef<() => void>(() => {});
+  const onEnded = useCallback(() => endedRef.current(), []);
+  const player = usePlayer(fail, onEnded); // 30초가 끝나면 다음 곡(전체듣기) 또는 처음 상태로
 
   // 선택한 공간의 칩이 보이도록 칩 줄을 옮긴다
   const chips = useRef<HTMLElement>(null);
@@ -147,6 +151,7 @@ export default function App() {
     setSnap('half');
     setFreshId(null);
     setFocus(null);
+    setQueue(null);
   };
 
   // 사용자가 지도를 직접 확대·축소한 경우
@@ -193,6 +198,7 @@ export default function App() {
 
   /** 미리듣기를 멈추고 앨범을 제자리로 */
   const stopListening = () => {
+    setQueue(null);
     if (!player.current) return;
     player.stop();
     // 지도를 움직였을 수 있어 지금의 풍선 위치로 돌아간다
@@ -202,6 +208,43 @@ export default function App() {
 
   // 곡 목록: 듣는 곡을 다시 누르면 멈춤
   const toggleFromList = (dropId: string) => (player.isOn(dropId) ? stopListening() : listen(dropId));
+
+  /** 이 공간의 곡을 목록 순서대로 30초씩 이어 듣기 */
+  const playAll = () => {
+    const ids = newest.filter((d) => songs.get(d.songId)?.preview).map((d) => d.id);
+    if (!ids.length) return notify('미리들을 수 있는 곡이 없어요');
+    player.stop();
+    setQueue(ids);
+    setSnap('half');
+    listen(ids[0]);
+  };
+
+  // 재생기가 곡의 끝을 알려줄 때 할 일 (항상 최신 상태를 보도록 매번 갱신)
+  useEffect(() => {
+    endedRef.current = () => {
+      if (!queue) {
+        // 끝난 곡의 재생 막대를 치워 아래 버튼이 다시 보이게 한다
+        player.stop();
+        return closeFocus();
+      }
+      const index = queue.indexOf(player.current ?? '');
+      const next = index < 0 ? undefined : queue.slice(index + 1).find((id) => drops.some((d) => d.id === id));
+      if (next) {
+        listen(next);
+        if (cardId) setCardId(next);
+        return;
+      }
+      setQueue(null);
+      player.stop();
+      setFocus(null);
+      if (index >= 0) notify(`${queue.length}곡을 모두 들었어요`);
+    };
+  });
+
+  const openCompose = () => {
+    setQueue(null);
+    setComposing(true);
+  };
 
   const focused = focus && inside && (focus.leaving || player.current === focus.dropId) ? focus : null;
   const focusDrop = focused && drops.find((d) => d.id === focused.dropId);
@@ -223,6 +266,7 @@ export default function App() {
     if (!card?.mine) return;
     const title = songs.get(card.songId)!.title;
     if (!window.confirm(`이 장소에 남긴 ‘${title}’ 드랍을 삭제할까요? 한줄평과 반응도 함께 삭제됩니다.`)) return;
+    setQueue(null);
     if (player.current === card.id) player.stop();
     if (focus?.dropId === card.id) setFocus(null);
     if (freshId === card.id) setFreshId(null);
@@ -233,6 +277,7 @@ export default function App() {
 
   const submit = (song: Song, moods: MoodId[], memo: string) => {
     player.stop();
+    setQueue(null);
     const drop = addDrop(space.id, song, moods, memo);
     const after = computeMood([...drops.filter((d) => d.spaceId === space.id), drop], drop.createdAt);
     setNow(drop.createdAt);
@@ -259,7 +304,7 @@ export default function App() {
       <header className="top">
         <div className="brand">
           <h1>Dropin<em>.</em></h1>
-          <button type="button" className="demo" title="데모 데이터 초기화" onClick={() => { if (window.confirm('내가 남긴 드랍과 반응을 지우고 처음 상태로 돌릴까요?')) { player.stop(); reset(); setFreshId(null); } }}>데모</button>
+          <button type="button" className="demo" title="데모 데이터 초기화" onClick={() => { if (window.confirm('내가 남긴 드랍과 반응을 지우고 처음 상태로 돌릴까요?')) { player.stop(); setQueue(null); reset(); setFreshId(null); } }}>데모</button>
         </div>
         <nav className="spaces" aria-label="공간 선택" ref={chips} onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}>
           {spaces.map(({ space: s, mood: m }) => (
@@ -310,23 +355,28 @@ export default function App() {
                 <button type="button" className="mini-open" onClick={() => openCard(current.id)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={currentSong.artwork} alt="" />
-                  <span><b>{currentSong.title}</b><small>{currentSong.artist} · courtesy of iTunes</small></span>
+                  <span><b>{currentSong.title}</b><small>{queue?.includes(current.id) ? `전체듣기 ${queue.indexOf(current.id) + 1}/${queue.length}` : currentSong.artist} · courtesy of iTunes</small></span>
                 </button>
                 <button type="button" className="icon-button" onClick={() => play(current.id)} aria-label={player.playing ? '멈추기' : '재생'}>
                   {player.playing ? <PauseIcon /> : <PlayIcon />}
                 </button>
                 <Progress player={player} active />
               </div>
-              <button type="button" className="fab" onClick={() => setComposing(true)} aria-label="이 공간에 드랍하기"><PlusIcon /></button>
+              <button type="button" className="fab" onClick={openCompose} aria-label="이 공간에 드랍하기"><PlusIcon /></button>
             </div>
           ) : level === 'far' ? (
             <button type="button" className="primary" onClick={() => go(busiest.space.id, 'mood')}>{busiest.space.name} 보러 가기</button>
+          ) : inside && here.count ? (
+            <div className="actions">
+              <button type="button" className="primary" onClick={openCompose}><PlusIcon />이 공간에 드랍하기</button>
+              <button type="button" className="listen-all" onClick={playAll}><PlayIcon />전체듣기</button>
+            </div>
           ) : inside || !here.count ? (
-            <button type="button" className="primary" onClick={() => setComposing(true)}><PlusIcon />이 공간에 드랍하기</button>
+            <button type="button" className="primary" onClick={openCompose}><PlusIcon />이 공간에 드랍하기</button>
           ) : (
             <div className="dock">
-              <button type="button" className="primary" onClick={() => go(spaceId, 'inside')}><PlayIcon />{here.count}곡 들어보기</button>
-              <button type="button" className="fab secondary" onClick={() => setComposing(true)} aria-label="이 공간에 드랍하기"><PlusIcon /></button>
+              <button type="button" className="primary" onClick={() => go(spaceId, 'inside')}>{space.short} 들르기</button>
+              <button type="button" className="fab secondary" onClick={openCompose} aria-label="이 공간에 드랍하기"><PlusIcon /></button>
             </div>
           )
         }

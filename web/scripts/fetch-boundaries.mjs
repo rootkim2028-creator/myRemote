@@ -1,25 +1,23 @@
-// 공간(장소)과 동의 경계를 OpenStreetMap에서 받아 src/data/boundaries.json에 저장한다.
+// 공간(대학 캠퍼스)과 동의 경계를 OpenStreetMap에서 받아 src/data/boundaries.json에 저장한다.
 // 실행: npm run boundaries     데이터: © OpenStreetMap contributors (ODbL) — 화면과 문서에 출처를 남긴다.
 import { writeFile } from 'node:fs/promises';
 
-// osm: OSM에 있는 경계를 그대로 사용 / street: 경계가 없어 도로 좌우로 폭(m)을 줘서 그림 / box: 임시 사각형
+// 대학 캠퍼스의 OSM 경계. 여러 조각이면 가장 큰 조각을 쓴다 (숙명여대).
 const PLACES = {
-  dgu: { osm: 'W268230784' },
-  camp: { box: [127.0365, 37.5006], half: 90 }, // 실제 위치를 몰라 임시
-  seongsu: { street: ['W235572756', 'W1038157019'], sortBy: 0, half: 110 }, // 연무장길 주변
-  hangang: { osm: 'W418249072' },
-  hongdae: { street: ['W404546448', 'W502270896'], sortBy: 1, half: 70 }, // 어울마당로 주변
-  yeonnam: { osm: 'R8616724' }, // 경의선숲길 중 연남동 구간(가장 큰 조각)
-  seoulforest: { osm: 'R17338887' },
-  ikseon: { osm: 'R8063748' },
-  gwanghwamun: { osm: 'R5672803' },
-  ddp: { osm: 'R10647068' },
-  seokchon: { osm: 'R9856886' },
+  dgu: 'W268230784', // 동국대
+  hanyang: 'W187645257', // 한양대 서울캠퍼스
+  konkuk: 'W26281749', // 건국대 서울캠퍼스
+  korea: 'W26253960', // 고려대 서울캠퍼스
+  yonsei: 'R18619603', // 연세대 신촌캠퍼스
+  hongik: 'W216908773', // 홍익대 서울캠퍼스
+  ewha: 'R6384813', // 이화여대
+  khu: 'W326871536', // 경희대 서울캠퍼스
+  sookmyung: 'R20613615', // 숙명여대
+  hufs: 'R7027282', // 한국외대 서울캠퍼스
 };
 
 // 행정동 후보. 위 장소의 중심이 들어 있는 동만 저장한다.
-const DONGS = ['R3884099', 'R3880743', 'R3882079', 'R3882078', 'R3880664', 'R3884279', 'R3884283', 'R3882077',
-  'R3883995', 'R3883985', 'R3884088', 'R3880796', 'R3880798', 'R3880795', 'R3884101', 'R3884096'];
+const DONGS = ['R3884096', 'R3882065', 'R3881565', 'R3883194', 'R3887531', 'R3884278', 'R3882166', 'R3884162', 'R3882171'];
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -37,19 +35,6 @@ const round = (ring) => ring.map(([x, y]) => [+x.toFixed(6), +y.toFixed(6)]);
 
 /** 여러 조각이면 점이 가장 많은 조각의 바깥 테두리 */
 const outerRing = (g) => (g.type === 'Polygon' ? g.coordinates[0] : g.coordinates.map((p) => p[0]).sort((a, b) => b.length - a.length)[0]);
-
-function buffer(line, half) {
-  const side = (sign) => line.map(([x, y], i) => {
-    const [ax, ay] = line[Math.max(0, i - 1)];
-    const [bx, by] = line[Math.min(line.length - 1, i + 1)];
-    const dx = (bx - ax) * lngScale(y);
-    const dy = (by - ay) * M;
-    const len = Math.hypot(dx, dy) || 1;
-    return [x + (sign * (-dy / len) * half) / lngScale(y), y + (sign * (dx / len) * half) / M];
-  });
-  const ring = [...side(1), ...side(-1).reverse()];
-  return [...ring, ring[0]];
-}
 
 function inside([x, y], ring) {
   let hit = false;
@@ -87,27 +72,14 @@ function center(ring) {
   return best.point;
 }
 
-const found = await lookup(Object.values(PLACES).flatMap((p) => (p.osm ? [p.osm] : p.street ?? [])));
-const get = (map, id) => {
-  const hit = map.get(id);
-  if (!hit) throw new Error(`OSM에서 찾지 못함: ${id}`);
-  return hit.geojson;
-};
-
+const found = await lookup(Object.values(PLACES));
 const places = {};
-for (const [id, spec] of Object.entries(PLACES)) {
-  let ring;
-  if (spec.osm) ring = outerRing(get(found, spec.osm));
-  else if (spec.street) {
-    const line = spec.street.flatMap((way) => get(found, way).coordinates).sort((a, b) => a[spec.sortBy] - b[spec.sortBy]);
-    ring = buffer(line, spec.half);
-  } else {
-    const [x, y] = spec.box;
-    const [dx, dy] = [spec.half / lngScale(y), spec.half / M];
-    ring = [[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]];
-  }
+for (const [id, osmId] of Object.entries(PLACES)) {
+  const hit = found.get(osmId);
+  if (!hit) throw new Error(`OSM에서 찾지 못함: ${osmId}`);
+  const ring = outerRing(hit.geojson);
   const [cx, cy] = center(ring);
-  places[id] = { source: spec.osm ? 'osm' : spec.street ? 'drawn' : 'temporary', center: [+cx.toFixed(6), +cy.toFixed(6)], ring: round(ring) };
+  places[id] = { source: 'osm', center: [+cx.toFixed(6), +cy.toFixed(6)], ring: round(ring) };
 }
 
 const dongMap = await lookup(DONGS);

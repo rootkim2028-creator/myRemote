@@ -42,7 +42,7 @@ export default function MoodSpot({ space, mood, count, representativeArtwork, on
       </span>
       <span className="mood-spot-label">
         <b>{space.name}</b>
-        <span>{count ? `${count}곡 들어보기` : '첫 곡을 기다려요'}</span>
+        <span>{count ? `${count}곡 보기` : '첫 곡을 기다려요'}</span>
       </span>
     </button>
   );
