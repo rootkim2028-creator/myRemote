@@ -119,7 +119,7 @@ export default function ProfilePage({ auth, savedCount, mineCount, onLogin, onOp
         <div className="modal" role="dialog" aria-modal="true" aria-label="회원 탈퇴" onClick={() => setDialog(null)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <h2>정말 탈퇴할까요?</h2>
-            <p className="modal-text">계정과 프로필, 이 브라우저에 저장한 곡과 드랍이 삭제되며 복구할 수 없어요.</p>
+            <p className="modal-text">계정과 프로필, 남긴 드랍, 저장한 곡과 반응이 삭제되며 복구할 수 없어요.</p>
             <div className="button-pair">
               <button type="button" className="ghost-button press" disabled={busy} onClick={() => setDialog(null)}>취소</button>
               <button type="button" className="danger-button press" disabled={busy} onClick={() => run(async () => { await auth.deleteAccount(); onDeleted(); })}>{busy ? '처리 중…' : '탈퇴'}</button>

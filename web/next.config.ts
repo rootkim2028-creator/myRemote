@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
     // 화면 코드는 그대로 두고 /api 요청만 파이썬 서버로 넘긴다
     async rewrites() {
       return {
-        beforeFiles: ["search", "memo-review", "me", "me/:path*"].map((name) => ({ source: `/api/${name}`, destination: `${backend}/api/${name}` })),
+        beforeFiles: ["search", "memo-review", "me", "me/:path*", "drops", "drops/:path*"].map((name) => ({ source: `/api/${name}`, destination: `${backend}/api/${name}` })),
         afterFiles: [],
         fallback: [],
       };

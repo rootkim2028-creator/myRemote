@@ -30,9 +30,11 @@ export const authMessage = (error: unknown) => {
   return MESSAGES[code] ?? '처리하지 못했어요. 파이썬 서버가 켜져 있는지 확인하고 다시 해주세요.';
 };
 
-async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** 로그인 증표를 붙여 파이썬 백엔드의 /api/me를 부른다 */
+export async function accountApi<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = (await supabase!.auth.getSession()).data.session?.access_token;
-  const response = await fetch(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token ?? ''}` } });
+  // 로그인하지 않았으면 증표를 보내지 않는다 (둘러보기 요청)
+  const response = await fetch(path, { ...init, headers: { ...init.headers, ...(token && { Authorization: `Bearer ${token}` }) } });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(body.error ?? `HTTP ${response.status}`), { code: body.error });
   return body as T;
@@ -68,7 +70,7 @@ export function useAuth(onNotice: (message: string) => void) {
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    api<{ profile: Profile | null }>('/api/me')
+    accountApi<{ profile: Profile | null }>('/api/me')
       .then(({ profile }) => alive && setAccount({ id: userId, profile }))
       .catch((error: Error & { code?: string }) => {
         if (!alive) return;
@@ -100,24 +102,25 @@ export function useAuth(onNotice: (message: string) => void) {
   const signOut = useCallback(() => check(supabase!.auth.signOut({ scope: 'local' })), []);
 
   const saveNickname = useCallback(async (nickname: string) => {
-    const { profile } = await api<{ profile: Profile }>('/api/me/profile', {
+    const { profile } = await accountApi<{ profile: Profile }>('/api/me/profile', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nickname }),
     });
     setAccount({ id: userId!, profile });
   }, [userId]);
 
   const uploadAvatar = useCallback(async (file: File) => {
-    const { profile } = await api<{ profile: Profile }>('/api/me/avatar', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+    const { profile } = await accountApi<{ profile: Profile }>('/api/me/avatar', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
     setAccount({ id: userId!, profile });
   }, [userId]);
 
   const deleteAccount = useCallback(async () => {
-    await api('/api/me', { method: 'DELETE' });
+    await accountApi('/api/me', { method: 'DELETE' });
     await supabase!.auth.signOut({ scope: 'local' });
   }, []);
 
   return {
     status,
+    userId: userId ?? null,
     email: user?.email ?? '',
     profile: mine?.profile ?? null,
     /** 직접 올린 사진이 없으면 구글 사진 */

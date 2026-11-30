@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "boundaries": "node scripts/fetch-boundaries.mjs",
-    "songs": "node scripts/fetch-songs.mjs"
+    "songs": "node scripts/fetch-songs.mjs",
+    "catalog": "node scripts/fetch-catalog.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

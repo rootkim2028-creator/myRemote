@@ -31,22 +31,34 @@ async def search_songs(term: str) -> list[dict]:
         ids = ",".join(str(t["trackId"]) for t in us)
         korea = {t["trackId"]: t for t in await _get_tracks(client, f"{BASE}/lookup?id={ids}&country=KR")}
 
-    songs = []
-    for track in us:
-        local = korea.get(track["trackId"])
-        best = local or track
-        songs.append({
-            "id": str(track["trackId"]),
-            "title": best["trackName"],
-            "artist": best["artistName"],
-            "titleUs": track["trackName"],
-            "artistUs": track["artistName"],
-            "korean": local is not None,
-            "artwork": best.get("artworkUrl100", "").replace("100x100bb", "600x600bb"),
-            "preview": best.get("previewUrl") or track.get("previewUrl"),
-            "url": best["trackViewUrl"],
-        })
-    return songs
+    return [_song(track, korea.get(track["trackId"])) for track in us]
+
+
+def _song(track: dict, local: dict | None) -> dict:
+    """미국 스토어 정보에 한국 스토어 표기를 덮어쓴다."""
+    best = local or track
+    return {
+        "id": str(track["trackId"]),
+        "title": best["trackName"],
+        "artist": best["artistName"],
+        "titleUs": track["trackName"],
+        "artistUs": track["artistName"],
+        "korean": local is not None,
+        "artwork": best.get("artworkUrl100", "").replace("100x100bb", "600x600bb"),
+        "preview": best.get("previewUrl") or track.get("previewUrl"),
+        "url": best["trackViewUrl"],
+    }
+
+
+async def lookup_song(song_id: str) -> dict | None:
+    """곡 ID 하나를 확인한다. 미리듣기가 없거나 없는 곡이면 None."""
+    async with httpx.AsyncClient(timeout=10, follow_redirects=True) as client:
+        found = {}
+        for country in ("US", "KR"):
+            tracks = await _get_tracks(client, f"{BASE}/lookup?id={song_id}&country={country}")
+            found[country] = next((t for t in tracks if str(t.get("trackId")) == song_id and t.get("previewUrl")), None)
+    main = found["US"] or found["KR"]
+    return _song(main, found["KR"]) if main else None
 
 
 async def search_cached(term: str) -> list[dict]:

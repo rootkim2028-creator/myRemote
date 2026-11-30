@@ -3,7 +3,7 @@
 // 드랍 저장소. 지금은 이 브라우저(localStorage)에만 저장한다.
 // Supabase를 붙일 때 이 훅의 내부만 바꾸고 반환 모양은 유지한다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { seedDrops } from '@/data/seed';
+import { currentSeedId, seedDrops } from '@/data/seed';
 import songData from '@/data/songs.json';
 import { SPACES } from '@/data/spaces';
 import type { Drop, MoodId, Song } from '@/lib/types';
@@ -27,6 +27,8 @@ function load(): Saved {
     saved.drops = saved.drops.map(drop => hasDirectCrisisExpression(drop.memo)
       ? { ...drop, memo: '', memoReview: { status: 'hidden', code: null, crisis: true } }
       : drop);
+    // 예시 드랍의 ID 형식이 바뀌기 전에 남긴 반응을 이어 준다
+    saved.reactions = Object.fromEntries(Object.entries(saved.reactions).map(([id, emoji]) => [currentSeedId(id), emoji]));
     return saved;
   } catch {
     return EMPTY;
@@ -116,11 +118,11 @@ export function useDrops() {
     });
   }, []);
 
-  // 곡당 1인 1회. 같은 이모지를 다시 누르면 취소.
-  const react = useCallback((dropId: string, index: number) => {
+  // 곡당 1인 1회. null이면 취소.
+  const setReaction = useCallback((dropId: string, index: number | null) => {
     setSaved((s) => {
       const reactions = { ...s.reactions };
-      if (reactions[dropId] === index) delete reactions[dropId];
+      if (index === null) delete reactions[dropId];
       else reactions[dropId] = index;
       return { ...s, reactions };
     });
@@ -129,12 +131,19 @@ export function useDrops() {
   const discover = (songId: string, place: string) => setSaved(s => s.discoveries[songId] ? s : {
     ...s, discoveries: { ...s.discoveries, [songId]: place },
   });
-  const toggleBookmark = (song: Song, place: string) => setSaved(s => ({
-    ...s, bookmarks: s.bookmarks.some(b => b.song.id === song.id)
-      ? s.bookmarks.filter(b => b.song.id !== song.id)
-      : [{ song, place: s.discoveries[song.id] ?? place }, ...s.bookmarks],
-  }));
+  /** 이 곡을 처음 발견한 장소 */
+  const placeOf = (songId: string, fallback: string) => saved.discoveries[songId] ?? fallback;
+  const setBookmark = useCallback((song: Song, place: string, on: boolean) => setSaved(s => {
+    const others = s.bookmarks.filter(b => b.song.id !== song.id);
+    if (on && others.length !== s.bookmarks.length) return s; // 이미 저장한 곡
+    return { ...s, bookmarks: on ? [{ song, place }, ...others] : others };
+  }), []);
+  /** 브라우저의 저장곡과 반응을 비운다 (계정으로 옮긴 뒤) */
+  const clearLibrary = useCallback(() => setSaved(s => ({ ...s, bookmarks: [], reactions: {} })), []);
   const reset = useCallback(() => setSaved(s => ({ ...s, drops: [], songs: [], reactions: {} })), []);
 
-  return { drops, songs, bookmarks: saved.bookmarks, discover, toggleBookmark, myReactions: saved.reactions, addDrop, removeDrop, react, reset, retryReview };
+  // 로그인하지 않은 환경에서 쓰는 저장곡과 반응. 로그인하면 useLibrary가 계정으로 옮긴다.
+  const local = { bookmarks: saved.bookmarks, reactions: saved.reactions, setBookmark, setReaction, clear: clearLibrary };
+
+  return { drops, songs, local, discover, placeOf, addDrop, removeDrop, reset, retryReview };
 }

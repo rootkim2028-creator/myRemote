@@ -25,8 +25,8 @@ const ITEMS: { type: LegalType; label: string }[] = [
   { type: 'terms', label: '이용약관 동의 (필수)' },
 ];
 
-/** 로그인이 필요한 행동을 눌렀을 때 뜨는 창 */
-export default function LoginSheet({ auth, reason, onClose }: { auth: Auth; reason: string; onClose: () => void }) {
+/** 로그인이 필요한 행동을 눌렀을 때 뜨는 창. onStart는 Google 화면으로 떠나기 직전에 부른다 */
+export default function LoginSheet({ auth, reason, onStart, onClose }: { auth: Auth; reason: string; onStart: () => void; onClose: () => void }) {
   const [agreed, setAgreed] = useState<Record<LegalType, boolean>>({ privacy: false, terms: false });
   const [reading, setReading] = useState<LegalType | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,6 +36,7 @@ export default function LoginSheet({ auth, reason, onClose }: { auth: Auth; reas
   const start = async () => {
     setBusy(true);
     setError('');
+    onStart();
     try {
       await auth.signInWithGoogle();
     } catch (e) {

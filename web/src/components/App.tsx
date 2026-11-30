@@ -4,9 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { DONGS, SPACES } from '@/data/spaces';
 import { authMessage, useAuth } from '@/hooks/useAuth';
 import { useDrops } from '@/hooks/useDrops';
+import { useFeed } from '@/hooks/useFeed';
+import { useLibrary } from '@/hooks/useLibrary';
 import { usePlayer } from '@/hooks/usePlayer';
 import { computeMood, djLine, WINDOW_MS } from '@/lib/mood';
 import { dotColor, MOODS, MOOD_IDS, NEUTRAL_COLOR } from '@/lib/moods';
+import { clearResume, readResume, saveResume, type Intent } from '@/lib/resume';
 import type { MoodId, Song } from '@/lib/types';
 import type { Level } from '@/lib/zoom';
 import Avatar from './Avatar';
@@ -30,7 +33,7 @@ const TOP_INSET = 176; // 로고·공간 칩·뱃지가 지도를 가리는 높�
 const LOW_SHEET = 172; // 목록 없이 DJ 문장과 버튼만 보이는 높이
 
 /** 로그인 창에 보여줄 이유 */
-const LOGIN_REASON = {
+const LOGIN_REASON: Record<Intent['type'], string> = {
   compose: '노래를 남기려면 로그인이 필요해요.',
   profile: '내 음악을 모아보려면 로그인이 필요해요.',
   library: '저장한 곡과 내 드랍은 로그인하고 볼 수 있어요.',
@@ -38,7 +41,6 @@ const LOGIN_REASON = {
   bookmark: '곡을 저장하려면 로그인이 필요해요.',
   spotify: 'Spotify로 내보내려면 로그인이 필요해요.',
 };
-type LoginReason = keyof typeof LOGIN_REASON;
 
 const subscribeResize = (callback: () => void) => {
   window.addEventListener('resize', callback);
@@ -46,19 +48,20 @@ const subscribeResize = (callback: () => void) => {
 };
 
 export default function App() {
-  const { drops, songs, bookmarks, discover, toggleBookmark, myReactions, addDrop, removeDrop, react, retryReview } = useDrops();
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [loginReason, setLoginReason] = useState<LoginReason | null>(null);
+  const { drops: ownDrops, songs: ownSongs, local, discover, placeOf, addDrop, removeDrop, retryReview } = useDrops();
+  // Google 로그인을 하고 돌아온 경우: 보던 곳에서 시작한다
+  const [resume] = useState(readResume);
+  const [profileOpen, setProfileOpen] = useState(resume?.profileOpen ?? false);
+  const [asking, setAsking] = useState<Intent | null>(null); // 로그인 창에서 기다리는 일
   const [library, setLibrary] = useState<'saved' | 'mine' | null>(null);
   const [spotifyOpen, setSpotifyOpen] = useState(false);
   const [mineMood, setMineMood] = useState<MoodId | null>(null);
-  const mine = drops.filter(d => d.mine && (!mineMood || d.moods.includes(mineMood))).sort((a,b) => b.createdAt-a.createdAt);
-  const [spaceId, setSpaceId] = useState(SPACES[0].id);
+  const [spaceId, setSpaceId] = useState(resume?.spaceId ?? SPACES[0].id);
   const [randomRepresentativeIds, setRandomRepresentativeIds] = useState<Record<string, string>>({});
   const [snap, setSnap] = useState<Snap>('half');
-  const [level, setLevel] = useState<Level>('mood'); // 지도 확대 단계
-  const [camera, setCamera] = useState<Camera>({ spaceId: SPACES[0].id, level: 'mood', nonce: 0 });
-  const [cardId, setCardId] = useState<string | null>(null);
+  const [level, setLevel] = useState<Level>(resume?.level ?? 'mood'); // 지도 확대 단계
+  const [camera, setCamera] = useState<Camera>({ spaceId: resume?.spaceId ?? SPACES[0].id, level: resume?.level ?? 'mood', nonce: 0 });
+  const [cardId, setCardId] = useState<string | null>(resume?.cardId ?? null);
   const [cardOrigin, setCardOrigin] = useState<{ x: number; y: number } | null>(null);
   const appRef = useRef<HTMLElement>(null);
   // 지도에서 누른 앨범을 화면 가운데에 띄운 상태 (from: 원래 있던 화면 위치)
@@ -103,6 +106,17 @@ export default function App() {
   const auth = useAuth(notify);
   // 로그인 설정이 없는 환경에서는 예전처럼 모두 쓸 수 있다
   const member = auth.status === 'ready' || auth.status === 'off';
+  const saves = useLibrary(auth.status === 'ready' ? auth.userId : null, local, notify);
+  const { bookmarks, reactions: myReactions } = saves;
+  const feed = useFeed(auth.status, auth.status === 'ready' ? auth.userId : null, notify);
+  // 지도에 보이는 드랍 = 예시와 이 브라우저의 드랍 + 모두가 남긴 드랍. 반응 수에는 다른 사람의 반응을 더한다
+  const drops = useMemo(() => [...ownDrops, ...feed.drops].map((d) => {
+    const more = feed.counts[d.id];
+    return more ? { ...d, reactions: d.reactions.map((n, i) => n + more[i]) } : d;
+  }), [ownDrops, feed.drops, feed.counts]);
+  const songs = useMemo(() => new Map([...ownSongs, ...feed.songs.map((s) => [s.id, s] as const)]), [ownSongs, feed.songs]);
+  const isShared = (dropId: string) => feed.drops.some((d) => d.id === dropId);
+  const mine = drops.filter(d => d.mine && (!mineMood || d.moods.includes(mineMood))).sort((a,b) => b.createdAt-a.createdAt);
 
   // 선택한 공간의 칩이 보이도록 칩 줄을 옮긴다
   const chips = useRef<HTMLElement>(null);
@@ -308,17 +322,50 @@ export default function App() {
     setLibrary(which);
   };
 
-  /** 로그인한 사람은 바로 실행하고, 아니면 로그인 창을 띄운다. 로그인 뒤에는 지도에 머문다 */
-  const requireLogin = (reason: LoginReason, action?: () => void) => {
-    if (member) return action?.();
-    if (auth.status === 'error') return setProfileOpen(true); // 이유와 다시 시도를 보여준다
-    if (auth.status === 'loading') return notify('계정을 확인하는 중이에요');
-    setLoginReason(reason);
+  /** 로그인한 뒤에 할 일을 실행한다. resumed: 로그인하고 돌아와서 이어 하는 경우 */
+  const run = (intent: Intent, resumed = false) => {
+    switch (intent.type) {
+      case 'compose':
+        setQueue(null);
+        return setComposing(true);
+      case 'profile':
+        return setProfileOpen(true);
+      case 'library':
+        return openLibrary(intent.which);
+      case 'spotify':
+        return setSpotifyOpen(true);
+      case 'react':
+        if (saves.setReaction(intent.dropId, intent.on ? intent.index : null) && resumed) notify('반응을 남겼어요');
+        return;
+      case 'bookmark': {
+        const drop = drops.find((d) => d.id === intent.dropId);
+        if (!drop) return;
+        const saved = saves.setBookmark(songs.get(drop.songId)!, placeOf(drop.songId, placeName(drop.spaceId)), intent.on);
+        if (saved && resumed) notify('곡을 저장했어요');
+      }
+    }
   };
 
-  const openCompose = () => requireLogin('compose', () => {
-    setQueue(null);
-    setComposing(true);
+  /** 로그인한 사람은 바로 실행하고, 아니면 로그인 창을 띄운다 */
+  const requireLogin = (intent: Intent) => {
+    if (member) return run(intent);
+    if (auth.status === 'error') return setProfileOpen(true); // 이유와 다시 시도를 보여준다
+    if (auth.status === 'loading') return notify('계정을 확인하는 중이에요');
+    setAsking(intent);
+  };
+
+  const openCompose = () => requireLogin({ type: 'compose' });
+
+  // 로그인하고 돌아오면 누르려던 일을 한 번 이어서 한다 (처음 가입이면 닉네임을 정한 뒤)
+  const pending = useRef(resume?.intent ?? null);
+  useEffect(() => clearResume(), []);
+  useEffect(() => {
+    const intent = pending.current;
+    if (!intent || auth.status === 'loading' || auth.status === 'setup') return;
+    if (auth.status === 'ready' && !(saves.ready && feed.ready)) return;
+    pending.current = null;
+    // 로그인을 취소했거나 실패했으면 보던 화면만 되살린다
+    if (auth.status === 'ready') run(intent, true);
   });
 
   const saveProfile = async (nickname: string, file: File | null) => {
@@ -371,7 +418,9 @@ export default function App() {
     if (player.current === card.id) player.stop();
     if (focus?.dropId === card.id) setFocus(null);
     if (freshId === card.id) setFreshId(null);
-    removeDrop(card.id);
+    if (myReactions[card.id] !== undefined) saves.setReaction(card.id, null);
+    if (isShared(card.id)) feed.remove(card.id);
+    else removeDrop(card.id);
     setCardId(null);
     notify('내 드랍을 삭제했어요');
   };
@@ -379,7 +428,10 @@ export default function App() {
   const submit = (song: Song, moods: MoodId[], memo: string) => {
     player.stop();
     setQueue(null);
-    const drop = addDrop(space.id, song, moods, memo);
+    // 로그인했으면 모두에게 보이게 올리고, 로그인 설정이나 표가 없는 환경에서는 브라우저에 저장한다
+    const drop = auth.status === 'ready' && feed.shared
+      ? feed.add(space.id, song, moods, memo, auth.profile!.nickname)
+      : addDrop(space.id, song, moods, memo);
     const after = computeMood([...drops.filter((d) => d.spaceId === space.id), drop], drop.createdAt);
     setNow(drop.createdAt);
     setComposing(false);
@@ -495,8 +547,8 @@ export default function App() {
           auth={auth}
           savedCount={bookmarks.length}
           mineCount={drops.filter((d) => d.mine).length}
-          onLogin={() => requireLogin('profile')}
-          onOpenLibrary={(which) => requireLogin('library', () => openLibrary(which))}
+          onLogin={() => requireLogin({ type: 'profile' })}
+          onOpenLibrary={(which) => requireLogin({ type: 'library', which })}
           onSave={saveProfile}
           onDeleted={() => {
             try { localStorage.removeItem('dropin:v1'); } catch {}
@@ -535,7 +587,7 @@ export default function App() {
                   </span>
                   <span className="song-text"><b>{song.title}</b><span>{song.artist} · {place}</span></span>
                 </button>
-                <button type="button" className="icon-button saved-remove press" onClick={() => { if (player.current === id) player.stop(); toggleBookmark(song, place); }} aria-label={song.title + ' 저장 해제'} title="저장 해제"><BookmarkIcon filled /></button>
+                <button type="button" className="icon-button saved-remove press" onClick={() => { if (player.current === id) player.stop(); saves.setBookmark(song, place, false); }} aria-label={song.title + ' 저장 해제'} title="저장 해제"><BookmarkIcon filled /></button>
               </li>;
             })}
             {library === 'mine' && !mine.length && <li className="status">{mineMood ? '이 무드로 남긴 드랍이 없어요.' : '아직 남긴 드랍이 없어요.'}</li>}
@@ -549,15 +601,15 @@ export default function App() {
           myName={auth.profile?.nickname}
           onDelete={deleteCardDrop}
           bookmarked={member && bookmarks.some(b => b.song.id === card.songId)}
-          onBookmark={() => requireLogin('bookmark', () => toggleBookmark(songs.get(card.songId)!, placeName(card.spaceId)))}
-          onSpotify={() => requireLogin('spotify', () => setSpotifyOpen(true))}
-          onRetry={() => retryReview(card.id)}
+          onBookmark={() => requireLogin({ type: 'bookmark', dropId: card.id, on: !(member && bookmarks.some(b => b.song.id === card.songId)) })}
+          onSpotify={() => requireLogin({ type: 'spotify' })}
+          onRetry={() => (isShared(card.id) ? feed.retryReview(card.id) : retryReview(card.id))}
           song={songs.get(card.songId)!}
           place={`${placeName(card.spaceId)} · ${spaces.find(s => s.space.id === card.spaceId)!.mood.badge}`}
           now={now}
           myReaction={member ? myReactions[card.id] : undefined}
           player={player}
-          onReact={(i) => requireLogin('react', () => react(card.id, i))}
+          onReact={(i) => requireLogin({ type: 'react', dropId: card.id, index: i, on: !(member && myReactions[card.id] === i) })}
           onStep={step}
           onClose={() => setCardId(null)}
           origin={cardOrigin}
@@ -584,7 +636,10 @@ export default function App() {
         </div>
       )}
       {spotifyOpen && <SpotifySheet songs={bookmarks.map(({ song }) => song)} onClose={() => setSpotifyOpen(false)} />}
-      {loginReason && auth.status === 'out' && <LoginSheet auth={auth} reason={LOGIN_REASON[loginReason]} onClose={() => setLoginReason(null)} />}
+      {asking && auth.status === 'out' && (
+        <LoginSheet auth={auth} reason={LOGIN_REASON[asking.type]} onClose={() => setAsking(null)}
+          onStart={() => saveResume({ spaceId, level, cardId, profileOpen, intent: asking })} />
+      )}
       {toast && <div className="toast" role="status">{toast.message}
         {toast.dropId && <button className="toast-action" onClick={() => openCard(toast.dropId!)}>내 드랍 보기</button>}
       </div>}

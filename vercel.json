@@ -41,6 +41,18 @@
       }
     },
     {
+      "source": "/api/drops",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/api/drops/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
       "source": "/api/health",
       "destination": {
         "service": "backend"

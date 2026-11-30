@@ -32,7 +32,7 @@ async def call(method: str, path: str, *, headers: dict | None = None, **options
 
 async def current_user(authorization: str = Header(default="")) -> dict:
     """요청에 담긴 로그인 증표(토큰)가 진짜인지 Supabase에 확인하고 사용자를 돌려준다."""
-    token = authorization.removeprefix("Bearer ").strip()
+    token = authorization.removeprefix("Bearer").strip()
     if not token:
         raise ApiError(401, "LOGIN_REQUIRED")
     response = await call("GET", "/auth/v1/user", headers={"Authorization": f"Bearer {token}"})

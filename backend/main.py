@@ -3,6 +3,7 @@
 실행: backend 폴더에서  ./.venv/bin/uvicorn main:app --reload --port 8000
 시험 페이지: http://localhost:8000/docs
 """
+import asyncio
 import logging
 import os
 from pathlib import Path
@@ -16,14 +17,19 @@ from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
+import drops  # noqa: E402
 import itunes  # noqa: E402
+import library  # noqa: E402
 import memo_review  # noqa: E402
 import profiles  # noqa: E402
+import song_table  # noqa: E402
 from supabase_api import ApiError  # noqa: E402
 
 log = logging.getLogger("uvicorn.error")
-app = FastAPI(title="Dropin API", description="노래 검색, 한줄평 검수, 내 계정")
+app = FastAPI(title="Dropin API", description="노래 검색, 한줄평 검수, 내 계정, 저장한 곡과 반응, 드랍")
 app.include_router(profiles.router)
+app.include_router(library.router)
+app.include_router(drops.router)
 
 
 class MemoReviewRequest(BaseModel):
@@ -55,13 +61,20 @@ async def search(q: str = ""):
     term = q.strip()[:60]
     if len(term) < 2:
         return {"songs": []}
-    try:
-        return {"songs": await itunes.search_cached(term)}
-    except itunes.RateLimitError:
-        return JSONResponse({"error": "RATE_LIMIT"}, status_code=429)
-    except Exception:
-        log.exception("노래 검색 실패")
-        return JSONResponse({"error": "UPSTREAM"}, status_code=502)
+    # DB의 곡 목록을 앞에 두고 iTunes 결과를 덧붙인다. 한쪽이 실패해도 다른 쪽 결과는 보여준다
+    saved, remote = await asyncio.gather(song_table.search(term), itunes.search_cached(term), return_exceptions=True)
+    if isinstance(saved, BaseException):
+        log.error("곡 목록 검색 실패: %r", saved)
+        saved = []
+    if isinstance(remote, BaseException):
+        limited = isinstance(remote, itunes.RateLimitError)
+        if not limited:
+            log.error("노래 검색 실패: %r", remote)
+        if not saved:
+            return JSONResponse({"error": "RATE_LIMIT" if limited else "UPSTREAM"}, status_code=429 if limited else 502)
+        remote = []
+    found = {song["id"] for song in saved}
+    return {"songs": saved + [song for song in remote if song["id"] not in found]}
 
 
 @app.post("/api/memo-review", summary="한줄평 검수")

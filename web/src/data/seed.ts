@@ -182,8 +182,9 @@ const idByKey = new Map(songs.map((s) => [s.key, s.id]));
 
 export function seedDrops(now: number): Drop[] {
   return Object.entries(ROWS).flatMap(([spaceId, rows]) =>
-    rows.map(([key, nick, moods, memo, hours, reactions], i) => ({
-      id: `seed-${spaceId}-${i}`,
+    rows.map(([key, nick, moods, memo, hours, reactions]) => ({
+      // 반응을 계정에 저장하므로, 줄의 순서를 바꿔도 같은 ID가 되게 곡 이름표로 만든다
+      id: `seed-${spaceId}-${key}`,
       spaceId,
       songId: idByKey.get(key)!,
       nick,
@@ -194,4 +195,11 @@ export function seedDrops(now: number): Drop[] {
       mine: false,
     })),
   );
+}
+
+/** 순번으로 만들던 예전 ID(seed-dgu-0)를 지금 ID로 바꾼다. 다른 ID는 그대로 돌려준다 */
+export function currentSeedId(id: string): string {
+  const old = /^seed-([a-z]+)-(\d+)$/.exec(id);
+  const row = old && ROWS[old[1]]?.[Number(old[2])];
+  return row ? `seed-${old![1]}-${row[0]}` : id;
 }

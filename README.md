@@ -55,11 +55,15 @@ Windows는 `./.venv/bin/` 대신 `.venv\Scripts\`를 씁니다.
 
 | API | 하는 일 |
 |---|---|
-| `GET /api/search?q=` | 노래 검색 (iTunes) |
+| `GET /api/search?q=` | 노래 검색 (DB의 곡 목록 + iTunes) |
 | `POST /api/memo-review` | 한줄평 검수 |
 | `GET /api/health` | 서버 상태 확인 |
 | `GET·DELETE /api/me` | 내 정보, 회원 탈퇴 (로그인 필요) |
 | `PUT /api/me/profile`, `POST /api/me/avatar` | 닉네임, 프로필 사진 (로그인 필요) |
+| `GET /api/me/library`, `POST /api/me/library/import` | 저장한 곡과 반응 조회, 브라우저 기록 옮기기 (로그인 필요) |
+| `PUT·DELETE /api/me/bookmarks/{곡 ID}`, `/api/me/reactions/{드랍 ID}` | 곡 저장, 반응 (로그인 필요) |
+| `GET /api/drops` | 모두의 드랍과 반응 수 (로그인 불필요) |
+| `POST /api/drops`, `POST /api/drops/{ID}/review`, `DELETE /api/drops/{ID}` | 드랍 남기기, 한줄평 다시 확인, 삭제 (로그인 필요) |
 
 검수 규칙은 `web/src/lib/memo.ts`·`memoPolicy.ts`와 `backend/memo_rules.py`에 함께 있습니다. 한쪽을 바꾸면 다른 쪽도 바꿉니다.
 
@@ -76,7 +80,35 @@ Windows는 `./.venv/bin/` 대신 `.venv\Scripts\`를 씁니다.
 - 노래 남기기, 반응, 곡 저장, 내 드랍은 Google로 로그인해야 합니다. 화면 모드(마이페이지)와 날씨 효과(지도 상단)는 로그인 없이 바꿀 수 있습니다.
 - 날씨 효과 스위치는 설정만 저장합니다. 날씨 연동과 비·눈 화면은 아직 없습니다.
 - 앱의 약관·개인정보처리방침(`web/src/lib/legal.ts`)은 법률 검토 전 초안입니다.
-- 지금 DB에 저장하는 것은 프로필(닉네임, 사진)입니다. 드랍·반응·저장곡은 아직 브라우저에 저장합니다.
+- DB에 저장하는 것은 프로필(닉네임, 사진), 드랍, 저장한 곡, 반응입니다. 드랍과 반응 수는 모두에게 보이며 30초마다, 화면에 돌아올 때 새로 받습니다.
+- 드랍의 곡 정보는 서버가 곡 ID로 확인하고, 한줄평은 서버에서 검수합니다. 한 사람은 10분에 10건까지 남길 수 있습니다. 신고 기능은 아직 없어, 부적절한 드랍은 Supabase의 `drops` 표에서 지웁니다.
+- `002_library.sql`, `004_drops.sql`을 실행하지 않은 환경에서는 해당 기록을 브라우저에 둡니다. 이 기능 전에 브라우저에 남긴 드랍은 그 브라우저에만 보입니다. 브라우저에 있던 기록은 로그인하면 계정으로 옮깁니다.
+- 로그인 창에서 Google로 다녀오면 보던 학교와 곡 화면으로 돌아와, 누르려던 일을 이어서 합니다.
+
+## 곡 목록 (DB)
+
+검색은 DB의 `songs` 표를 먼저 보고 iTunes 결과를 덧붙입니다. 표가 없거나 DB를 쓸 수 없으면 iTunes 결과만 보여줍니다. 지도의 예시 곡(`web/src/data/songs.json`)은 앱에 담겨 있습니다.
+
+1. Supabase SQL Editor에서 `supabase/migrations/003_songs.sql`을 실행합니다.
+2. `web` 폴더에서 `npm run catalog -- kr`, `npm run catalog -- us`: 국내 가수 대표곡과 한국 인기차트, 빌보드 Hot 100 기록(2015년 이후)의 곡, 캐럴을 받아 `supabase/data/catalog.json`에 쌓습니다. 미리듣기와 앨범 이미지가 열리는 곡만 담습니다. 곡 정보는 Apple iTunes에서 받고, [빌보드 기록 자료](https://github.com/mhollingshead/billboard-hot-100)(비공식)는 곡을 고르는 데만 씁니다.
+3. `backend` 폴더에서 `./.venv/bin/python upload_songs.py --upload`: DB에 올리고 곡 수와 크기를 알려줍니다. `--upload`를 빼면 올릴 곡 수만 보여줍니다.
+
+팀의 Supabase에는 곡이 올라가 있어, 같은 DB를 쓰면 위 단계를 다시 할 필요가 없습니다.
+
+### 곡 DB 크기와 속도
+
+**곡당 약 1.2KB, 5,709곡이 약 6.6MB**입니다.
+
+| 항목 | 값 |
+|---|---|
+| DB의 곡 (국내, 미국, 캐럴, 예시 곡) | 5,709곡 |
+| 곡 표 크기 (검색 색인 포함) | 6.62MB, 곡당 1.19KB |
+| DB 전체 / 무료 한도 | 17.9MB / 500MB |
+| 더 담을 수 있는 곡 (추정, 회원 기록과 공간을 나눠 씀) | 약 40만 곡 |
+| DB 검색 | 0.07~0.1초 |
+| 화면의 곡 검색 전체 (대부분 iTunes 응답 시간) | 0.8~1.1초 |
+
+속도는 개발 컴퓨터에서 잰 값입니다. 곡 목록은 앱 파일에 담지 않아 첫 화면 크기에는 영향이 없고, DB에는 음원과 이미지가 아니라 주소만 저장합니다.
 
 ## 배포 (Vercel)
 
@@ -108,7 +140,7 @@ Vercel 프로젝트 하나에 화면(`web`)과 파이썬 서버(`backend`)를 �
 ## 초안에서 알아둘 것
 
 - 사용자, 메모, 반응은 **가짜 데이터**이고 노래만 실제입니다.
-- 남긴 노래는 **내 브라우저에만** 저장됩니다.
+- 로그인해 남긴 노래는 모두에게 보입니다. 로그인 설정이 없는 환경에서는 내 브라우저에만 저장됩니다.
 - 위치 확인 없이 어느 장소에나 노래를 남길 수 있습니다.
 - 노래의 분위기는 직접 고르고, DJ 문장은 정해진 틀로 만듭니다.
 - 공간은 한강 이북의 서울 대학 10곳입니다. 숙명여대는 캠퍼스 조각 중 가장 큰 것만 표시합니다.
@@ -120,9 +152,12 @@ Vercel 프로젝트 하나에 화면(`web`)과 파이썬 서버(`backend`)를 �
 |---|---|
 | `backend/` | 파이썬 백엔드 (FastAPI) |
 | `supabase/migrations/` | DB 표를 만드는 SQL |
+| `supabase/data/` | DB에 올리는 곡 목록 |
 | `web/src/components/` | 화면. `App.tsx`가 전체 상태를 관리 |
 | `web/src/components/map/` | 지도와 앨범 표시 |
-| `web/src/hooks/useDrops.ts` | 남긴 노래와 반응 저장 |
+| `web/src/hooks/useDrops.ts` | 예시 데이터와 브라우저에 남긴 노래 |
+| `web/src/hooks/useFeed.ts` | 모두의 드랍과 반응 수 (DB) |
+| `web/src/hooks/useLibrary.ts` | 저장한 곡과 반응 (로그인하면 계정) |
 | `web/src/hooks/usePlayer.ts` | 미리듣기 재생 |
 | `web/src/lib/` | 분위기 계산, 확대 단계, 노래 검색 |
 | `web/src/data/` | 장소, 데모 데이터, 노래 목록 |
