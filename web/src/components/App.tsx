@@ -5,7 +5,7 @@ import { DONGS, SPACES } from '@/data/spaces';
 import { useDrops } from '@/hooks/useDrops';
 import { usePlayer } from '@/hooks/usePlayer';
 import { computeMood, djLine, WINDOW_MS } from '@/lib/mood';
-import { dotColor, MOODS, NEUTRAL_COLOR } from '@/lib/moods';
+import { dotColor, MOODS, MOOD_IDS, NEUTRAL_COLOR } from '@/lib/moods';
 import type { MoodId, Song } from '@/lib/types';
 import type { Level } from '@/lib/zoom';
 import Compose from './Compose';
@@ -27,7 +27,10 @@ const subscribeResize = (callback: () => void) => {
 };
 
 export default function App() {
-  const { drops, songs, myReactions, addDrop, removeDrop, react, reset, retryReview } = useDrops();
+  const { drops, songs, bookmarks, discover, toggleBookmark, myReactions, addDrop, removeDrop, react, reset, retryReview } = useDrops();
+  const [library, setLibrary] = useState<'saved' | 'mine' | null>(null);
+  const [mineMood, setMineMood] = useState<MoodId | null>(null);
+  const mine = drops.filter(d => d.mine && (!mineMood || d.moods.includes(mineMood))).sort((a,b) => b.createdAt-a.createdAt);
   const [spaceId, setSpaceId] = useState(SPACES[0].id);
   const [randomRepresentativeIds, setRandomRepresentativeIds] = useState<Record<string, string>>({});
   const [snap, setSnap] = useState<Snap>('half');
@@ -41,16 +44,16 @@ export default function App() {
   const [composing, setComposing] = useState(false);
   const [queue, setQueue] = useState<string[] | null>(null); // 전체듣기 중인 드랍 순서
   const [freshId, setFreshId] = useState<string | null>(null);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState<{ message: string; dropId?: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const height = useSyncExternalStore(subscribeResize, () => window.innerHeight);
   const width = useSyncExternalStore(subscribeResize, () => Math.min(430, window.innerWidth));
 
-  const notify = useCallback((message: string) => {
-    setToast(message);
+  const notify = useCallback((message: string, dropId?: string) => {
+    setToast({ message, dropId });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(''), 3500);
+    toastTimer.current = setTimeout(() => setToast(null), dropId ? 8000 : 3500);
   }, []);
   const fail = useCallback((message: string) => {
     setQueue(null);
@@ -141,6 +144,11 @@ export default function App() {
   const current = drops.find((d) => d.id === player.current);
   const currentSong = current && songs.get(current.songId);
   const card = drops.find((d) => d.id === cardId);
+  const placeName = (id: string) => SPACES.find(s => s.id === id)!.name;
+  const rememberDrop = (id: string) => {
+    const drop = drops.find(d => d.id === id);
+    if (drop) discover(drop.songId, placeName(drop.spaceId));
+  };
   const playingId = player.playing ? player.current : null;
 
   /** 지도를 해당 공간·단계로 옮긴다 */
@@ -186,12 +194,15 @@ export default function App() {
 
   /** 곡 카드 열기. 누른 앨범이 있으면 그 자리에서 펼친다 */
   const openCard = (dropId: string, from?: HTMLElement) => {
+    rememberDrop(dropId);
+    setToast(null);
     setCardOrigin(pointOf(from));
     setCardId(dropId);
   };
 
   /** 앨범을 가운데로 가져와 미리듣기 */
   const listen = (dropId: string, element?: Element | null) => {
+    rememberDrop(dropId);
     setFocus({ dropId, from: pointOf(element ?? balloonArt(dropId)), leaving: false });
     if (!player.isOn(dropId)) play(dropId);
   };
@@ -241,7 +252,7 @@ export default function App() {
       const next = index < 0 ? undefined : queue.slice(index + 1).find((id) => drops.some((d) => d.id === id));
       if (next) {
         listen(next);
-        if (cardId) setCardId(next);
+        if (cardId === player.current) setCardId(next);
         return;
       }
       setQueue(null);
@@ -263,8 +274,11 @@ export default function App() {
   const focusCenter = Math.round(Math.min((TOP_INSET + sheetTop) / 2 - 12, sheetTop - (height < 700 ? 145 : 175)));
 
   const step = (direction: 1 | -1) => {
-    const index = newest.findIndex((d) => d.id === cardId);
-    const next = newest[(index + direction + newest.length) % newest.length];
+    const list = library === 'mine' ? mine : newest;
+    if (!list.length) return;
+    const index = list.findIndex((d) => d.id === cardId);
+    const next = list[(index + direction + list.length) % list.length];
+    rememberDrop(next.id);
     setCardId(next.id);
     if (player.playing) {
       setFocus((f) => f && { dropId: next.id, from: pointOf(balloonArt(next.id)), leaving: false });
@@ -294,7 +308,7 @@ export default function App() {
     setComposing(false);
     go(space.id, 'inside'); // 새 풍선이 떠오르는 것이 보이게
     setFreshId(drop.id);
-    notify(after.badge === mood.badge ? '드랍했어요' : `이 공간이 '${after.badge}' 무드가 됐어요`);
+    notify(after.badge === mood.badge ? '드랍했어요' : `이 공간이 '${after.badge}' 무드가 됐어요`, drop.id);
   };
 
   return (
@@ -314,6 +328,10 @@ export default function App() {
       <header className="top">
         <div className="brand">
           <h1>Dropin<em>.</em></h1>
+          <nav className="library-nav" aria-label="내 음악">
+            <button type="button" onClick={() => { setToast(null); setLibrary('saved'); }}>저장한 곡</button>
+            <button type="button" onClick={() => { setToast(null); setMineMood(null); setLibrary('mine'); }}>내 드랍</button>
+          </nav>
           <button type="button" className="demo" title="데모 데이터 초기화" onClick={() => { if (window.confirm('내가 남긴 드랍과 반응을 지우고 처음 상태로 돌릴까요?')) { player.stop(); setQueue(null); reset(); setFreshId(null); } }}>데모</button>
         </div>
         <nav className="spaces" aria-label="공간 선택" ref={chips} onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}>
@@ -396,13 +414,47 @@ export default function App() {
         {inside && <SongList drops={newest} songs={songs} currentId={player.current} playing={player.playing} onPlay={toggleFromList} onOpen={(id) => openCard(id)} />}
       </Sheet>
 
+      {library && !card && (
+        <section className="screen library" role="dialog" aria-label={library === 'saved' ? '저장한 곡' : '내 드랍'}>
+          <header className="screen-head">
+            <h2>{library === 'saved' ? '저장한 곡' : '내 드랍'}</h2>
+            <button type="button" className="icon-button" onClick={() => { if (player.current?.startsWith('saved:')) player.stop(); setLibrary(null); }}>닫기</button>
+          </header>
+          {library === 'mine' && <div className="library-filters" role="group" aria-label="무드 선택">
+            <button className="library-chip" aria-pressed={!mineMood} onClick={() => setMineMood(null)}>전체</button>
+            {MOOD_IDS.map(id => <button key={id} className="library-chip" aria-pressed={id === mineMood} onClick={() => setMineMood(id)}>{MOODS[id].name}</button>)}
+          </div>}
+          <ul className="songs results">
+            {library === 'mine' ? mine.map(d => {
+              const song = songs.get(d.songId)!;
+              return <li key={d.id}><button className="song" onClick={() => openCard(d.id)}>
+                <span className="song-text"><b>{song.title}</b><span>{song.artist} · {placeName(d.spaceId)}</span><span>{d.moods.map(m => MOODS[m].name).join(' · ')}</span></span>
+              </button></li>;
+            }) : bookmarks.map(({ song, place }) => {
+              const id = 'saved:' + song.id;
+              const playing = player.current === id && player.playing;
+              return <li key={song.id}>
+                <button className="song" aria-label={song.title + (playing ? ' 멈추기' : ' 미리듣기')} onClick={() => player.toggle(id, song.preview)}>
+                  {playing ? <PauseIcon /> : <PlayIcon />}
+                  <span className="song-text"><b>{song.title}</b><span>{song.artist} · {place}</span></span>
+                </button>
+                <button className="library-chip" onClick={() => { if (player.current === id) player.stop(); toggleBookmark(song, place); }} aria-label={song.title + ' 저장 해제'}>저장 해제</button>
+              </li>;
+            })}
+            {library === 'mine' && !mine.length && <li className="status">{mineMood ? '이 무드로 남긴 드랍이 없어요.' : '아직 남긴 드랍이 없어요.'}</li>}
+            {library === 'saved' && !bookmarks.length && <li className="status">곡 카드에서 ‘곡 저장’을 누르면 여기에 모여요.</li>}
+          </ul>
+        </section>
+      )}
       {card && (
         <SongCard
           drop={card}
           onDelete={deleteCardDrop}
+          bookmarked={bookmarks.some(b => b.song.id === card.songId)}
+          onBookmark={() => toggleBookmark(songs.get(card.songId)!, placeName(card.spaceId))}
           onRetry={() => retryReview(card.id)}
           song={songs.get(card.songId)!}
-          place={`${SPACES.find((s) => s.id === card.spaceId)!.name} · ${mood.badge}`}
+          place={`${placeName(card.spaceId)} · ${spaces.find(s => s.space.id === card.spaceId)!.mood.badge}`}
           now={now}
           myReaction={myReactions[card.id]}
           player={player}
@@ -422,7 +474,9 @@ export default function App() {
           onClose={() => { if (player.current?.startsWith('preview:')) player.stop(); setComposing(false); }}
         />
       )}
-      {toast && <div className="toast" role="alert">{toast}</div>}
+      {toast && <div className="toast" role="status">{toast.message}
+        {toast.dropId && <button className="toast-action" onClick={() => openCard(toast.dropId!)}>내 드랍 보기</button>}
+      </div>}
     </main>
   );
 }

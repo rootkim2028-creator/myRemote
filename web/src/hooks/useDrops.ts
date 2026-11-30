@@ -5,18 +5,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { seedDrops } from '@/data/seed';
 import songData from '@/data/songs.json';
+import { SPACES } from '@/data/spaces';
 import type { Drop, MoodId, Song } from '@/lib/types';
 import { hasDirectCrisisExpression } from '@/lib/memoPolicy';
 
 const KEY = 'dropin:v1';
 
 interface Saved {
+  bookmarks: { song: Song; place: string }[];
+  discoveries: Record<string, string>;
   drops: Drop[];
   songs: Song[];
   reactions: Record<string, number>; // 드랍 ID → 내가 누른 이모지 순번
 }
 
-const EMPTY: Saved = { drops: [], songs: [], reactions: {} };
+const EMPTY: Saved = { drops: [], songs: [], reactions: {}, bookmarks: [], discoveries: {} };
 
 function load(): Saved {
   try {
@@ -47,7 +50,8 @@ export function useDrops() {
     () => new Map<string, Song>([...songData, ...saved.songs].map((s) => [s.id, s])),
     [saved.songs],
   );
-  const drops = useMemo(() => [...seeds, ...saved.drops], [seeds, saved.drops]);
+  // 지금 없는 공간에 남긴 드랍(장소를 바꾸기 전 기록)은 화면에서 뺀다. 저장된 기록은 지우지 않는다.
+  const drops = useMemo(() => [...seeds, ...saved.drops.filter((d) => SPACES.some((s) => s.id === d.spaceId))], [seeds, saved.drops]);
 
   const activeReviews = useRef(new Set<string>());
   useEffect(() => {
@@ -108,7 +112,7 @@ export function useDrops() {
       delete reactions[id];
       const songs = drops.some(drop => drop.songId === target.songId)
         ? s.songs : s.songs.filter(song => song.id !== target.songId);
-      return { drops, songs, reactions };
+      return { ...s, drops, songs, reactions };
     });
   }, []);
 
@@ -122,7 +126,15 @@ export function useDrops() {
     });
   }, []);
 
-  const reset = useCallback(() => setSaved(EMPTY), []);
+  const discover = (songId: string, place: string) => setSaved(s => s.discoveries[songId] ? s : {
+    ...s, discoveries: { ...s.discoveries, [songId]: place },
+  });
+  const toggleBookmark = (song: Song, place: string) => setSaved(s => ({
+    ...s, bookmarks: s.bookmarks.some(b => b.song.id === song.id)
+      ? s.bookmarks.filter(b => b.song.id !== song.id)
+      : [{ song, place: s.discoveries[song.id] ?? place }, ...s.bookmarks],
+  }));
+  const reset = useCallback(() => setSaved(s => ({ ...s, drops: [], songs: [], reactions: {} })), []);
 
-  return { drops, songs, myReactions: saved.reactions, addDrop, removeDrop, react, reset, retryReview };
+  return { drops, songs, bookmarks: saved.bookmarks, discover, toggleBookmark, myReactions: saved.reactions, addDrop, removeDrop, react, reset, retryReview };
 }

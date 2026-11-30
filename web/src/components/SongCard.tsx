@@ -10,6 +10,8 @@ interface Props {
   drop: Drop;
   onRetry: () => void;
   onDelete: () => void;
+  bookmarked: boolean;
+  onBookmark: () => void;
   song: Song;
   place: string;
   now: number;
@@ -27,7 +29,7 @@ const ago = (from: number, now: number) => {
   return hours < 1 ? '방금' : `${hours}시간 전`;
 };
 
-export default function SongCard({ drop, onRetry, onDelete, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
+export default function SongCard({ drop, onRetry, onDelete, bookmarked, onBookmark, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
   const active = player.current === drop.id;
   const playing = active && player.playing;
   const query = encodeURIComponent(`${song.artist} ${song.title}`);
@@ -50,6 +52,7 @@ export default function SongCard({ drop, onRetry, onDelete, song, place, now, my
         </div>
         <h2>{song.title}</h2>
         <p className="card-artist">{song.artist}</p>
+        <button type="button" className="library-chip" aria-pressed={bookmarked} onClick={onBookmark}>{bookmarked ? '저장됨' : '곡 저장'}</button>
         <div className="mood-tags">
           {drop.moods.map((m) => <span key={m} style={{ '--t': MOODS[m].color } as CSSProperties}>{MOODS[m].name}</span>)}
         </div>
