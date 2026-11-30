@@ -10,6 +10,8 @@ interface Props {
   drop: Drop;
   onRetry: () => void;
   onDelete: () => void;
+  /** 내 곡에 보일 닉네임 */
+  myName?: string;
   bookmarked: boolean;
   onBookmark: () => void;
   song: Song;
@@ -29,7 +31,7 @@ const ago = (from: number, now: number) => {
   return hours < 1 ? '방금' : `${hours}시간 전`;
 };
 
-export default function SongCard({ drop, onRetry, onDelete, bookmarked, onBookmark, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
+export default function SongCard({ drop, onRetry, onDelete, myName, bookmarked, onBookmark, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
   const active = player.current === drop.id;
   const playing = active && player.playing;
   const query = encodeURIComponent(`${song.artist} ${song.title}`);
@@ -62,7 +64,7 @@ export default function SongCard({ drop, onRetry, onDelete, bookmarked, onBookma
           {drop.memoReview?.status === 'hidden' && <p>운영 원칙에 따라 가려진 한줄평입니다.</p>}
           {drop.memoReview?.status === 'unavailable' && <p>한줄평 확인이 지연됐어요. {drop.mine && <button type="button" onClick={onRetry}>다시 확인</button>}</p>}
           {drop.mine && drop.memoReview?.crisis && <p className="memo-help">{crisisHelp}</p>}
-          <small>{drop.nick} · {ago(drop.createdAt, now)}</small>
+          <small>{drop.mine && myName ? myName : drop.nick} · {ago(drop.createdAt, now)}</small>
         </blockquote>
       </div>
 

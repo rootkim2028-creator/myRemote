@@ -18,9 +18,12 @@ from pydantic import BaseModel  # noqa: E402
 
 import itunes  # noqa: E402
 import memo_review  # noqa: E402
+import profiles  # noqa: E402
+from supabase_api import ApiError  # noqa: E402
 
 log = logging.getLogger("uvicorn.error")
-app = FastAPI(title="Dropin API", description="노래 검색과 한줄평 검수")
+app = FastAPI(title="Dropin API", description="노래 검색, 한줄평 검수, 내 계정")
+app.include_router(profiles.router)
 
 
 class MemoReviewRequest(BaseModel):
@@ -35,10 +38,16 @@ async def invalid_input(request: Request, error: RequestValidationError):
     return JSONResponse({"error": "INVALID_INPUT"}, status_code=400)
 
 
+@app.exception_handler(ApiError)
+async def api_error(request: Request, error: ApiError):
+    return JSONResponse({"error": error.code}, status_code=error.status)
+
+
 @app.get("/api/health", summary="서버 상태 확인")
 def health():
     # 키가 있는지만 알려주고 값은 내보내지 않는다
-    return {"ok": True, "openaiKey": bool(os.getenv("OPENAI_API_KEY"))}
+    return {"ok": True, "openaiKey": bool(os.getenv("OPENAI_API_KEY")),
+            "supabase": bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SECRET_KEY"))}
 
 
 @app.get("/api/search", summary="노래 검색")
