@@ -11,12 +11,14 @@ import { hasDirectCrisisExpression } from '@/lib/memoPolicy';
 const KEY = 'dropin:v1';
 
 interface Saved {
+  bookmarks: { song: Song; place: string }[];
+  discoveries: Record<string, string>;
   drops: Drop[];
   songs: Song[];
   reactions: Record<string, number>; // 드랍 ID → 내가 누른 이모지 순번
 }
 
-const EMPTY: Saved = { drops: [], songs: [], reactions: {} };
+const EMPTY: Saved = { drops: [], songs: [], reactions: {}, bookmarks: [], discoveries: {} };
 
 function load(): Saved {
   try {
@@ -108,7 +110,7 @@ export function useDrops() {
       delete reactions[id];
       const songs = drops.some(drop => drop.songId === target.songId)
         ? s.songs : s.songs.filter(song => song.id !== target.songId);
-      return { drops, songs, reactions };
+      return { ...s, drops, songs, reactions };
     });
   }, []);
 
@@ -122,7 +124,15 @@ export function useDrops() {
     });
   }, []);
 
-  const reset = useCallback(() => setSaved(EMPTY), []);
+  const discover = (songId: string, place: string) => setSaved(s => s.discoveries[songId] ? s : {
+    ...s, discoveries: { ...s.discoveries, [songId]: place },
+  });
+  const toggleBookmark = (song: Song, place: string) => setSaved(s => ({
+    ...s, bookmarks: s.bookmarks.some(b => b.song.id === song.id)
+      ? s.bookmarks.filter(b => b.song.id !== song.id)
+      : [{ song, place: s.discoveries[song.id] ?? place }, ...s.bookmarks],
+  }));
+  const reset = useCallback(() => setSaved(s => ({ ...s, drops: [], songs: [], reactions: {} })), []);
 
-  return { drops, songs, myReactions: saved.reactions, addDrop, removeDrop, react, reset, retryReview };
+  return { drops, songs, bookmarks: saved.bookmarks, discover, toggleBookmark, myReactions: saved.reactions, addDrop, removeDrop, react, reset, retryReview };
 }
