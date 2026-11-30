@@ -8,6 +8,7 @@ import Progress from './Progress';
 interface Props {
   drop: Drop;
   onRetry: () => void;
+  onDelete: () => void;
   song: Song;
   place: string;
   now: number;
@@ -25,7 +26,7 @@ const ago = (from: number, now: number) => {
   return hours < 1 ? '방금' : `${hours}시간 전`;
 };
 
-export default function SongCard({ drop, onRetry, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
+export default function SongCard({ drop, onRetry, onDelete, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
   const active = player.current === drop.id;
   const playing = active && player.playing;
   const query = encodeURIComponent(`${song.artist} ${song.title}`);
@@ -36,7 +37,9 @@ export default function SongCard({ drop, onRetry, song, place, now, myReaction, 
       <header className="screen-head">
         <button type="button" className="icon-button" onClick={onClose} aria-label="닫기"><DownIcon /></button>
         <span>{place}</span>
-        <span className="icon-button" />
+        {drop.mine
+          ? <button type="button" className="icon-button" aria-label="내 드랍 삭제" onClick={onDelete}>삭제</button>
+          : <span className="icon-button" />}
       </header>
 
       <div className="card-main">

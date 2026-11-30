@@ -99,6 +99,19 @@ export function useDrops() {
     return drop;
   }, []);
 
+  const removeDrop = useCallback((id: string) => {
+    setSaved(s => {
+      const target = s.drops.find(drop => drop.id === id);
+      if (!target?.mine) return s;
+      const drops = s.drops.filter(drop => drop.id !== id);
+      const reactions = { ...s.reactions };
+      delete reactions[id];
+      const songs = drops.some(drop => drop.songId === target.songId)
+        ? s.songs : s.songs.filter(song => song.id !== target.songId);
+      return { drops, songs, reactions };
+    });
+  }, []);
+
   // 곡당 1인 1회. 같은 이모지를 다시 누르면 취소.
   const react = useCallback((dropId: string, index: number) => {
     setSaved((s) => {
@@ -111,5 +124,5 @@ export function useDrops() {
 
   const reset = useCallback(() => setSaved(EMPTY), []);
 
-  return { drops, songs, myReactions: saved.reactions, addDrop, react, reset, retryReview };
+  return { drops, songs, myReactions: saved.reactions, addDrop, removeDrop, react, reset, retryReview };
 }

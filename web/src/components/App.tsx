@@ -27,7 +27,7 @@ const subscribeResize = (callback: () => void) => {
 };
 
 export default function App() {
-  const { drops, songs, myReactions, addDrop, react, reset, retryReview } = useDrops();
+  const { drops, songs, myReactions, addDrop, removeDrop, react, reset, retryReview } = useDrops();
   const [spaceId, setSpaceId] = useState(SPACES[0].id);
   const [randomRepresentativeIds, setRandomRepresentativeIds] = useState<Record<string, string>>({});
   const [snap, setSnap] = useState<Snap>('half');
@@ -219,6 +219,18 @@ export default function App() {
     }
   };
 
+  const deleteCardDrop = () => {
+    if (!card?.mine) return;
+    const title = songs.get(card.songId)!.title;
+    if (!window.confirm(`이 장소에 남긴 ‘${title}’ 드랍을 삭제할까요? 한줄평과 반응도 함께 삭제됩니다.`)) return;
+    if (player.current === card.id) player.stop();
+    if (focus?.dropId === card.id) setFocus(null);
+    if (freshId === card.id) setFreshId(null);
+    removeDrop(card.id);
+    setCardId(null);
+    notify('내 드랍을 삭제했어요');
+  };
+
   const submit = (song: Song, moods: MoodId[], memo: string) => {
     player.stop();
     const drop = addDrop(space.id, song, moods, memo);
@@ -325,6 +337,7 @@ export default function App() {
       {card && (
         <SongCard
           drop={card}
+          onDelete={deleteCardDrop}
           onRetry={() => retryReview(card.id)}
           song={songs.get(card.songId)!}
           place={`${SPACES.find((s) => s.id === card.spaceId)!.name} · ${mood.badge}`}
