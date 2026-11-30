@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { DONGS, SPACES } from '@/data/spaces';
 import { useDrops } from '@/hooks/useDrops';
 import { usePlayer } from '@/hooks/usePlayer';
-import { computeMood, djLine } from '@/lib/mood';
-import { MOODS, NEUTRAL_COLOR } from '@/lib/moods';
+import { computeMood, djLine, WINDOW_MS } from '@/lib/mood';
+import { dotColor, MOODS, NEUTRAL_COLOR } from '@/lib/moods';
 import type { MoodId, Song } from '@/lib/types';
 import type { Level } from '@/lib/zoom';
 import Compose from './Compose';
@@ -72,8 +72,10 @@ export default function App() {
   }, []);
 
   const spaces = useMemo(() => SPACES.map((space) => {
-    const list = drops.filter((d) => d.spaceId === space.id && now - d.createdAt < 86_400_000);
-    return { space, mood: computeMood(list, now), count: list.length, drops: list.sort((a, b) => a.createdAt - b.createdAt) };
+    const history = drops.filter((d) => d.spaceId === space.id);
+    const list = history.filter((d) => now - d.createdAt < WINDOW_MS);
+    // 뱃지 유지 규칙에는 24시간이 지난 곡도 필요해 전체 기록을 넘긴다
+    return { space, mood: computeMood(history, now), count: list.length, drops: list.sort((a, b) => a.createdAt - b.createdAt) };
   }), [drops, now]);
   // 동 단위 무드: 그 동에 있는 공간들의 곡을 합쳐서 계산
   const dongs = useMemo(() => DONGS.map((dong) => ({
@@ -185,7 +187,7 @@ export default function App() {
   const submit = (song: Song, moods: MoodId[], memo: string) => {
     player.stop();
     const drop = addDrop(space.id, song, moods, memo);
-    const after = computeMood([...here.drops, drop], drop.createdAt);
+    const after = computeMood([...drops.filter((d) => d.spaceId === space.id), drop], drop.createdAt);
     setNow(drop.createdAt);
     setComposing(false);
     go(space.id, 'inside'); // 새 풍선이 떠오르는 것이 보이게
@@ -215,13 +217,16 @@ export default function App() {
         <nav className="spaces" aria-label="공간 선택" ref={chips} onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}>
           {spaces.map(({ space: s, mood: m }) => (
             <button type="button" key={s.id} className={s.id === spaceId ? 'on' : ''} aria-current={s.id === spaceId} onClick={() => go(s.id, 'mood')}>
-              <i style={{ background: m.color }} />{s.short}
+              <i style={{ background: dotColor(m) }} />{s.short}
             </button>
           ))}
         </nav>
         <div className="headline">
-          <h2><i />{level === 'far' ? '지금 서울은' : mood.badge}</h2>
-          <p>{level === 'far' ? `공간 ${SPACES.length}곳의 무드 · 눌러서 들어가기` : `${space.name} · ${mood.label} · ${here.count}곡 · ${mood.users}명`}</p>
+          <h2>
+            <i />{level === 'far' ? '지금 서울은' : mood.badge}
+            {level !== 'far' && mood.state === 'mood' && <small>· {mood.label}</small>}
+          </h2>
+          <p>{level === 'far' ? `공간 ${SPACES.length}곳의 무드 · 눌러서 들어가기` : [space.name, mood.state === 'mood' ? '' : mood.label, `${here.count}곡`, `${mood.users}명`].filter(Boolean).join(' · ')}</p>
         </div>
       </header>
 

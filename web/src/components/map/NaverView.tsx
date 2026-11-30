@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { SPACES } from '@/data/spaces';
 import { offset, pointInRing, spotsInBoundary } from '@/lib/geo';
+import { dotColor } from '@/lib/moods';
 import { insideWidth, levelForWidth, VIEW } from '@/lib/zoom';
 import Balloon from './Balloon';
 import MoodSpot from './MoodSpot';
@@ -218,7 +219,7 @@ export default function NaverView(props: MapViewProps & { clientId: string; onFa
       {map && level === 'far' && spaces.map(({ space: s, mood, count }) => (
         <Pin key={`far-${s.id}`} map={map} position={s.center} onPress={markPressed}>
           <button type="button" className="space-pin" onClick={() => onGo(s.id, 'mood')}>
-            <i style={{ background: mood.color }} />
+            <i style={{ background: dotColor(mood) }} />
             <b>{s.short}</b>
             <span>{mood.badge} · {count}곡</span>
           </button>

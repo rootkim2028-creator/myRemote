@@ -68,7 +68,7 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
     type: 'FeatureCollection' as const,
     features: spaces.map(({ space: s, mood, count }) => ({
       type: 'Feature' as const,
-      properties: { id: s.id, color: mood.color, label: `${s.short}\n${mood.badge} · ${count}곡`, order: -count },
+      properties: { id: s.id, color: mood.color, ring: mood.color2 === mood.color ? '#ffffff' : mood.color2, label: `${s.short}\n${mood.badge} · ${count}곡`, order: -count },
       geometry: { type: 'Point' as const, coordinates: s.center },
     })),
   }), [spaces]);
@@ -158,7 +158,7 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
 
       {/* 전체 보기: 점은 모두, 글자는 겹치지 않는 것만 (지도 글자 충돌 처리) */}
       <Source id="pins" type="geojson" data={pins}>
-        <Layer id="pin-dot" type="circle" layout={{ visibility: near ? 'none' : 'visible' }} paint={{ 'circle-color': color, 'circle-radius': 7, 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff', 'circle-emissive-strength': 1 }} />
+        <Layer id="pin-dot" type="circle" layout={{ visibility: near ? 'none' : 'visible' }} paint={{ 'circle-color': color, 'circle-radius': 7, 'circle-stroke-width': ['case', ['==', ['get', 'ring'], '#ffffff'], 2, 4], 'circle-stroke-color': ['get', 'ring'], 'circle-emissive-strength': 1 }} />
         <Layer id="pin-label" type="symbol" layout={{ visibility: near ? 'none' : 'visible', 'text-field': ['get', 'label'], 'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'], 'text-size': 12, 'text-line-height': 1.25, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1, 'text-justify': 'auto', 'text-padding': 4, 'symbol-sort-key': ['get', 'order'] }} paint={{ 'text-color': '#ffffff', 'text-halo-color': '#0e0f13', 'text-halo-width': 2, 'text-emissive-strength': 1 }} />
       </Source>
 

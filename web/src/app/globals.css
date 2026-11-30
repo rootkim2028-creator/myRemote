@@ -100,7 +100,8 @@ img { display: block; background: var(--raised); }
 .spaces i { width: 7px; height: 7px; border-radius: 50%; }
 .headline { padding: 16px 20px 0; text-shadow: 0 2px 14px rgb(0 0 0 / 0.8); }
 .headline h2 { display: flex; align-items: center; gap: 10px; font-size: 29px; line-height: 1.15; font-weight: 800; letter-spacing: -0.04em; }
-.headline h2 i { width: 11px; height: 11px; border-radius: 50%; background: var(--mood); box-shadow: 0 0 14px 3px color-mix(in srgb, var(--mood) 70%, transparent); }
+.headline h2 small { align-self: flex-end; margin: 0 0 4px -5px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: rgb(255 255 255 / 0.66); }
+.headline h2 i { width: 11px; height: 11px; border-radius: 50%; background: linear-gradient(135deg, var(--mood) 50%, var(--mood2) 50%); box-shadow: 0 0 14px 3px color-mix(in srgb, var(--mood) 70%, transparent); }
 .headline p { margin: 4px 0 0 21px; font-size: 12.5px; color: rgb(255 255 255 / 0.68); }
 
 /* ── 미리듣기: 누른 앨범이 가운데로, 양옆에 음파 ── */
