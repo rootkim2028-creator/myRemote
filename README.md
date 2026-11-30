@@ -30,6 +30,34 @@ npm run dev
 
 `.env.local`은 GitHub에 올리지 않습니다.
 
+## 파이썬 백엔드
+
+노래 검색과 한줄평 검수를 처리하는 FastAPI 서버입니다. 켜지 않아도 앱은 Next.js 안의 서버 코드로 동작합니다.
+
+준비물: Python 3.10 이상
+
+```bash
+cd backend
+python3 -m venv .venv
+./.venv/bin/pip install -r requirements.txt
+cp .env.example .env
+./.venv/bin/uvicorn main:app --reload --port 8000
+```
+
+1. `backend/.env`의 `OPENAI_API_KEY=` 뒤에 키를 붙여넣고 서버를 다시 켭니다.
+2. `web/.env.local`에 `BACKEND_URL=http://127.0.0.1:8000`을 넣고 화면 서버도 다시 켭니다.
+3. http://localhost:8000/docs 에서 API를 직접 시험할 수 있습니다.
+
+Windows는 `./.venv/bin/` 대신 `.venv\Scripts\`를 씁니다.
+
+| API | 하는 일 |
+|---|---|
+| `GET /api/search?q=` | 노래 검색 (iTunes) |
+| `POST /api/memo-review` | 한줄평 검수 |
+| `GET /api/health` | 서버 상태 확인 |
+
+검수 규칙은 `web/src/lib/memo.ts`·`memoPolicy.ts`와 `backend/memo_rules.py`에 함께 있습니다. 한쪽을 바꾸면 다른 쪽도 바꿉니다.
+
 ## 초안에서 해볼 수 있는 것
 
 - 지도에서 장소별 분위기와 겹친 앨범 카드 보기, 확대해서 곡별 앨범 보기
@@ -50,6 +78,7 @@ npm run dev
 
 | 위치 | 내용 |
 |---|---|
+| `backend/` | 파이썬 백엔드 (FastAPI) |
 | `web/src/components/` | 화면. `App.tsx`가 전체 상태를 관리 |
 | `web/src/components/map/` | 지도와 앨범 표시 |
 | `web/src/hooks/useDrops.ts` | 남긴 노래와 반응 저장 |
