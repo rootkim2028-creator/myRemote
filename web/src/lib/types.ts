@@ -24,6 +24,8 @@ export interface Space {
   boundary: [number, number][];
   /** 시안용 DJ 문장에서 세는 메모 단어 */
   word: string;
+  /** 공간을 대표해 지도에 표시할 곡 ID */
+  representativeSongId?: string;
 }
 
 export interface Drop {

@@ -162,9 +162,9 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
         <Layer id="pin-label" type="symbol" layout={{ visibility: near ? 'none' : 'visible', 'text-field': ['get', 'label'], 'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'], 'text-size': 12, 'text-line-height': 1.25, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1, 'text-justify': 'auto', 'text-padding': 4, 'symbol-sort-key': ['get', 'order'] }} paint={{ 'text-color': '#ffffff', 'text-halo-color': '#0e0f13', 'text-halo-width': 2, 'text-emissive-strength': 1 }} />
       </Source>
 
-      {level === 'mood' && spaces.map(({ space: s, mood, count }) => (
+      {level === 'mood' && spaces.map(({ space: s, mood, count, representativeArtwork }) => (
         <Marker key={s.id} longitude={s.center[0]} latitude={s.center[1]}>
-          <MoodSpot space={s} mood={mood} count={count} onEnter={() => onGo(s.id, 'inside')} />
+          <MoodSpot space={s} mood={mood} count={count} representativeArtwork={representativeArtwork} onEnter={() => onGo(s.id, 'inside')} />
         </Marker>
       ))}
 
