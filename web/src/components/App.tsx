@@ -1,0 +1,311 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { DONGS, SPACES } from '@/data/spaces';
+import { useDrops } from '@/hooks/useDrops';
+import { usePlayer } from '@/hooks/usePlayer';
+import { computeMood, djLine } from '@/lib/mood';
+import { MOODS, NEUTRAL_COLOR } from '@/lib/moods';
+import type { MoodId, Song } from '@/lib/types';
+import type { Level } from '@/lib/zoom';
+import Compose from './Compose';
+import { OverviewIcon, PauseIcon, PlayIcon, PlusIcon, TargetIcon } from './Icons';
+import FocusPlayer from './FocusPlayer';
+import MapView from './map/MapView';
+import type { Camera } from './map/types';
+import Progress from './Progress';
+import Sheet, { type Snap } from './Sheet';
+import SongCard from './SongCard';
+import SongList from './SongList';
+
+const TOP_INSET = 176; // 로고·공간 칩·뱃지가 지도를 가리는 높이
+const LOW_SHEET = 172; // 목록 없이 DJ 문장과 버튼만 보이는 높이
+
+const subscribeResize = (callback: () => void) => {
+  window.addEventListener('resize', callback);
+  return () => window.removeEventListener('resize', callback);
+};
+
+export default function App() {
+  const { drops, songs, myReactions, addDrop, react, reset } = useDrops();
+  const [spaceId, setSpaceId] = useState(SPACES[0].id);
+  const [snap, setSnap] = useState<Snap>('half');
+  const [level, setLevel] = useState<Level>('mood'); // 지도 확대 단계
+  const [camera, setCamera] = useState<Camera>({ spaceId: SPACES[0].id, level: 'mood', nonce: 0 });
+  const [cardId, setCardId] = useState<string | null>(null);
+  const [cardOrigin, setCardOrigin] = useState<{ x: number; y: number } | null>(null);
+  const appRef = useRef<HTMLElement>(null);
+  // 지도에서 누른 앨범을 화면 가운데에 띄운 상태 (from: 원래 있던 화면 위치)
+  const [focus, setFocus] = useState<{ dropId: string; from: { x: number; y: number } | null; leaving: boolean } | null>(null);
+  const [composing, setComposing] = useState(false);
+  const [freshId, setFreshId] = useState<string | null>(null);
+  const [toast, setToast] = useState('');
+  const [now, setNow] = useState(() => Date.now());
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const height = useSyncExternalStore(subscribeResize, () => window.innerHeight);
+  const width = useSyncExternalStore(subscribeResize, () => Math.min(430, window.innerWidth));
+
+  const notify = useCallback((message: string) => {
+    setToast(message);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(''), 3500);
+  }, []);
+  const fail = useCallback((message: string) => {
+    setFocus(null);
+    notify(message);
+  }, [notify]);
+  const closeFocus = useCallback(() => setFocus(null), []);
+  const player = usePlayer(fail, closeFocus); // 30초가 끝나면 앨범이 제자리로
+
+  // 선택한 공간의 칩이 보이도록 칩 줄을 옮긴다
+  const chips = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = chips.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (row && chip) row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
+  }, [spaceId]);
+
+  // 24시간이 지난 드랍이 빠지도록 1분마다 다시 계산
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const spaces = useMemo(() => SPACES.map((space) => {
+    const list = drops.filter((d) => d.spaceId === space.id && now - d.createdAt < 86_400_000);
+    return { space, mood: computeMood(list, now), count: list.length, drops: list.sort((a, b) => a.createdAt - b.createdAt) };
+  }), [drops, now]);
+  // 동 단위 무드: 그 동에 있는 공간들의 곡을 합쳐서 계산
+  const dongs = useMemo(() => DONGS.map((dong) => ({
+    ...dong,
+    mood: computeMood(drops.filter((d) => dong.spaces.includes(d.spaceId)), now),
+  })), [drops, now]);
+  const here = spaces.find((s) => s.space.id === spaceId)!;
+  const newest = useMemo(() => [...here.drops].reverse(), [here.drops]);
+  const { mood, space } = here;
+  const busiest = spaces.reduce((a, b) => (b.count > a.count ? b : a)); // 전체 보기에서 안내할 공간
+
+  const halfSheet = Math.round(Math.min(380, Math.max(260, height * 0.41)));
+  const heights = { low: LOW_SHEET, half: halfSheet, full: height - 104 };
+  const inside = level === 'inside';
+  const shownSnap: Snap = inside ? snap : 'low'; // 공간 밖에서는 목록을 접는다
+  const sheetInset = (shownSnap === 'low' ? LOW_SHEET : halfSheet) + 12;
+  const insets = useMemo(() => ({
+    far: { top: TOP_INSET, bottom: LOW_SHEET + 12 },
+    mood: { top: TOP_INSET, bottom: LOW_SHEET + 12 },
+    inside: { top: TOP_INSET, bottom: halfSheet + 12 },
+  }), [halfSheet]);
+  const size = useMemo(() => ({ width, height }), [width, height]);
+
+  const current = drops.find((d) => d.id === player.current);
+  const currentSong = current && songs.get(current.songId);
+  const card = drops.find((d) => d.id === cardId);
+  const playingId = player.playing ? player.current : null;
+
+  /** 지도를 해당 공간·단계로 옮긴다 */
+  const go = (id: string, next: Level) => {
+    setSpaceId(id);
+    setLevel(next);
+    setCamera((c) => ({ spaceId: id, level: next, nonce: c.nonce + 1 }));
+    setSnap('half');
+    setFreshId(null);
+    setFocus(null);
+  };
+
+  // 사용자가 지도를 직접 확대·축소한 경우
+  const changeLevel = (next: Level) => {
+    if (next === level) return;
+    setLevel(next);
+    if (next === 'inside') setSnap('half');
+  };
+
+  const look = (id: string) => {
+    setSpaceId(id);
+    setFreshId(null);
+  };
+
+  const resizeSheet = (next: Snap) => {
+    if (inside) setSnap(next);
+    else if (next !== 'low') go(spaceId, 'inside'); // 시트를 올리면 안으로 들어간다
+  };
+
+  const play = (dropId: string) => {
+    const drop = drops.find((d) => d.id === dropId)!;
+    player.toggle(drop.id, songs.get(drop.songId)!.preview);
+  };
+
+  /** 요소의 가운데 위치 (앱 화면 기준) */
+  const pointOf = (element?: Element | null) => {
+    const box = element?.getBoundingClientRect();
+    const frame = appRef.current?.getBoundingClientRect();
+    return box && frame ? { x: box.x + box.width / 2 - frame.x, y: box.y + box.height / 2 - frame.y } : null;
+  };
+  const balloonArt = (dropId: string) => appRef.current?.querySelector(`[data-drop="${dropId}"] img`);
+
+  /** 곡 카드 열기. 누른 앨범이 있으면 그 자리에서 펼친다 */
+  const openCard = (dropId: string, from?: HTMLElement) => {
+    setCardOrigin(pointOf(from));
+    setCardId(dropId);
+  };
+
+  /** 앨범을 가운데로 가져와 미리듣기 */
+  const listen = (dropId: string, element?: Element | null) => {
+    setFocus({ dropId, from: pointOf(element ?? balloonArt(dropId)), leaving: false });
+    if (!player.isOn(dropId)) play(dropId);
+  };
+
+  /** 미리듣기를 멈추고 앨범을 제자리로 */
+  const stopListening = () => {
+    if (!player.current) return;
+    player.stop();
+    // 지도를 움직였을 수 있어 지금의 풍선 위치로 돌아간다
+    setFocus((f) => f && { ...f, from: pointOf(balloonArt(f.dropId)) ?? f.from, leaving: true });
+    setTimeout(() => setFocus((f) => (f?.leaving ? null : f)), 320);
+  };
+
+  // 곡 목록: 듣는 곡을 다시 누르면 멈춤
+  const toggleFromList = (dropId: string) => (player.isOn(dropId) ? stopListening() : listen(dropId));
+
+  const focused = focus && inside && (focus.leaving || player.current === focus.dropId) ? focus : null;
+  const focusDrop = focused && drops.find((d) => d.id === focused.dropId);
+  // 지도 영역의 가운데. 곡명과 닫기 버튼이 시트에 가리지 않게 올린다
+  const sheetTop = height - sheetInset + 12;
+  const focusCenter = Math.round(Math.min((TOP_INSET + sheetTop) / 2 - 12, sheetTop - (height < 700 ? 145 : 175)));
+
+  const step = (direction: 1 | -1) => {
+    const index = newest.findIndex((d) => d.id === cardId);
+    const next = newest[(index + direction + newest.length) % newest.length];
+    setCardId(next.id);
+    if (player.playing) {
+      setFocus((f) => f && { dropId: next.id, from: pointOf(balloonArt(next.id)), leaving: false });
+      play(next.id);
+    }
+  };
+
+  const submit = (song: Song, moods: MoodId[], memo: string) => {
+    player.stop();
+    const drop = addDrop(space.id, song, moods, memo);
+    const after = computeMood([...here.drops, drop], drop.createdAt);
+    setNow(drop.createdAt);
+    setComposing(false);
+    go(space.id, 'inside'); // 새 풍선이 떠오르는 것이 보이게
+    setFreshId(drop.id);
+    notify(after.badge === mood.badge ? '드랍했어요' : `이 공간이 '${after.badge}' 무드가 됐어요`);
+  };
+
+  return (
+    <main className={`app ${focusDrop ? 'listening' : ''}`} ref={appRef} style={{ '--mood': mood.color, '--mood2': mood.color2, '--sheet': `${sheetInset}px` } as CSSProperties}>
+      <div className="map-layer">
+        <MapView spaces={spaces} dongs={dongs} spaceId={spaceId} level={level} camera={camera} insets={insets} size={size} drops={here.drops} songs={songs}
+          playingId={playingId} freshId={freshId} awayId={focusDrop ? focusDrop.id : null} onTap={listen} onBlank={stopListening} onGo={go} onLevel={changeLevel} onLook={look} />
+      </div>
+      {/* 기본 확대에서는 화면 전체에 현재 공간의 무드 색을 입힌다 */}
+      <div className={`wash ${level === 'mood' ? 'on' : ''}`} />
+      <div className="tint" />
+      <button type="button" className="map-button" style={{ bottom: sheetInset + 6 }} onClick={() => go(spaceId, level === 'mood' ? 'far' : 'mood')}>
+        {level === 'far' ? <TargetIcon /> : <OverviewIcon />}
+        {level === 'inside' ? '무드 보기' : level === 'mood' ? '전체 지도' : '이 공간'}
+      </button>
+
+      <header className="top">
+        <div className="brand">
+          <h1>Dropin<em>.</em></h1>
+          <button type="button" className="demo" title="데모 데이터 초기화" onClick={() => { if (window.confirm('내가 남긴 드랍과 반응을 지우고 처음 상태로 돌릴까요?')) { player.stop(); reset(); setFreshId(null); } }}>데모</button>
+        </div>
+        <nav className="spaces" aria-label="공간 선택" ref={chips} onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}>
+          {spaces.map(({ space: s, mood: m }) => (
+            <button type="button" key={s.id} className={s.id === spaceId ? 'on' : ''} aria-current={s.id === spaceId} onClick={() => go(s.id, 'mood')}>
+              <i style={{ background: m.color }} />{s.short}
+            </button>
+          ))}
+        </nav>
+        <div className="headline">
+          <h2><i />{level === 'far' ? '지금 서울은' : mood.badge}</h2>
+          <p>{level === 'far' ? `공간 ${SPACES.length}곳의 무드 · 눌러서 들어가기` : `${space.name} · ${mood.label} · ${here.count}곡 · ${mood.users}명`}</p>
+        </div>
+      </header>
+
+      {focused && focusDrop && (
+        <FocusPlayer
+          key={focusDrop.id}
+          song={songs.get(focusDrop.songId)!}
+          color={MOODS[focusDrop.moods[0]]?.color ?? NEUTRAL_COLOR}
+          player={player}
+          center={focusCenter}
+          from={{ dx: focused.from ? focused.from.x - width / 2 : 0, dy: focused.from ? focused.from.y - focusCenter : 0 }}
+          leaving={focused.leaving}
+          onExpand={(element) => openCard(focusDrop.id, element)}
+          onStop={stopListening}
+        />
+      )}
+
+      <Sheet
+        heights={heights}
+        snap={shownSnap}
+        onSnap={resizeSheet}
+        header={
+          <div className="summary">
+            <b>공간 DJ</b>
+            <p>{level === 'far'
+              ? `지금 곡이 가장 많이 모인 곳은 ${busiest.space.name}. '${busiest.mood.badge}' 무드예요.`
+              : djLine(space, here.drops, mood)}</p>
+          </div>
+        }
+        footer={
+          current && currentSong ? (
+            <div className="dock">
+              <div className="mini">
+                <button type="button" className="mini-open" onClick={() => openCard(current.id)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={currentSong.artwork} alt="" />
+                  <span><b>{currentSong.title}</b><small>{currentSong.artist} · courtesy of iTunes</small></span>
+                </button>
+                <button type="button" className="icon-button" onClick={() => play(current.id)} aria-label={player.playing ? '멈추기' : '재생'}>
+                  {player.playing ? <PauseIcon /> : <PlayIcon />}
+                </button>
+                <Progress player={player} active />
+              </div>
+              <button type="button" className="fab" onClick={() => setComposing(true)} aria-label="이 공간에 드랍하기"><PlusIcon /></button>
+            </div>
+          ) : level === 'far' ? (
+            <button type="button" className="primary" onClick={() => go(busiest.space.id, 'mood')}>{busiest.space.name} 보러 가기</button>
+          ) : inside || !here.count ? (
+            <button type="button" className="primary" onClick={() => setComposing(true)}><PlusIcon />이 공간에 드랍하기</button>
+          ) : (
+            <div className="dock">
+              <button type="button" className="primary" onClick={() => go(spaceId, 'inside')}><PlayIcon />{here.count}곡 들어보기</button>
+              <button type="button" className="fab secondary" onClick={() => setComposing(true)} aria-label="이 공간에 드랍하기"><PlusIcon /></button>
+            </div>
+          )
+        }
+      >
+        {inside && <SongList drops={newest} songs={songs} currentId={player.current} playing={player.playing} onPlay={toggleFromList} onOpen={(id) => openCard(id)} />}
+      </Sheet>
+
+      {card && (
+        <SongCard
+          drop={card}
+          song={songs.get(card.songId)!}
+          place={`${SPACES.find((s) => s.id === card.spaceId)!.name} · ${mood.badge}`}
+          now={now}
+          myReaction={myReactions[card.id]}
+          player={player}
+          onReact={(i) => react(card.id, i)}
+          onStep={step}
+          onClose={() => setCardId(null)}
+          origin={cardOrigin}
+        />
+      )}
+      {composing && (
+        <Compose
+          place={space.name}
+          songs={[...songs.values()]}
+          player={player}
+          onSubmit={submit}
+          onClose={() => { if (player.current?.startsWith('preview:')) player.stop(); setComposing(false); }}
+        />
+      )}
+      {toast && <div className="toast" role="alert">{toast}</div>}
+    </main>
+  );
+}

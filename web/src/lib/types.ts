@@ -1,0 +1,40 @@
+export type MoodId = 'dawn' | 'dream' | 'energy' | 'excite' | 'calm' | 'lonely' | 'comfort' | 'focus';
+
+export interface Song {
+  id: string;
+  title: string;
+  artist: string;
+  titleUs: string;
+  artistUs: string;
+  /** 한국 스토어 조회에 성공해 한글 표기를 쓰는지 */
+  korean: boolean;
+  artwork: string;
+  preview: string | null;
+  url: string;
+}
+
+export interface Space {
+  id: string;
+  name: string;
+  short: string;
+  /** [경도, 위도] */
+  center: [number, number];
+  radius: number; // m
+  /** 실제 장소 모양 (바깥 테두리, [경도, 위도]) */
+  boundary: [number, number][];
+  /** 시안용 DJ 문장에서 세는 메모 단어 */
+  word: string;
+}
+
+export interface Drop {
+  id: string;
+  spaceId: string;
+  songId: string;
+  nick: string;
+  moods: MoodId[];
+  memo: string;
+  createdAt: number;
+  /** EMOJI 순서대로의 반응 수 (내 반응 제외) */
+  reactions: number[];
+  mine: boolean;
+}

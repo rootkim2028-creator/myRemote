@@ -1,0 +1,62 @@
+# Dropin(드로핀, 가제)
+
+내 주변 사람들이 듣는 노래를 지도에 남기고, 발견해서 함께 듣는 음악 지도입니다.
+
+> 이 저장소의 코드는 **화면과 동작을 미리 만들어 본 초안**입니다. 기획과 디자인은 팀 논의로 정합니다.
+
+## 기획서
+
+- [기획 요약](./기획요약_Dropin.md)
+- [전체 기획서](./Dropin_서비스_기획서_전체.md)
+
+두 문서가 다른 부분은 팀에서 정합니다.
+
+## 실행 방법
+
+준비물: Node.js 20.9 이상, Mapbox 공개 토큰(`pk.`로 시작)
+
+```bash
+cd web
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+1. `web/.env.local`을 열고 `NEXT_PUBLIC_MAPBOX_TOKEN=` 뒤에 토큰을 붙여넣습니다.
+2. 서버를 다시 켭니다.
+3. **Chrome이나 Safari**에서 http://localhost:3000 을 엽니다. VS Code 내장 브라우저에서는 노래가 재생되지 않습니다.
+
+`.env.local`은 GitHub에 올리지 않습니다.
+
+## 초안에서 해볼 수 있는 것
+
+- 지도에서 장소별 분위기 보기, 확대해서 앨범 풍선 보기
+- 풍선을 눌러 30초 미리듣기, 한 번 더 눌러 곡 카드 보기
+- 노래를 검색해서 장소에 남기기, 이모지 누르기
+
+## 초안에서 알아둘 것
+
+- 사용자, 메모, 반응은 **가짜 데이터**이고 노래만 실제입니다.
+- 남긴 노래는 **내 브라우저에만** 저장됩니다.
+- 로그인과 위치 확인 없이 어느 장소에나 노래를 남길 수 있습니다.
+- 노래의 분위기는 직접 고르고, DJ 문장은 정해진 틀로 만듭니다.
+- 교육장 위치는 임시이고, 성수·홍대 구역은 직접 그린 것입니다.
+- 지도는 Mapbox를 씁니다. 네이버 지도 화면(`?map=naver`)은 실험용이며 실제 키로 확인하지 않았습니다.
+
+## 폴더
+
+| 위치 | 내용 |
+|---|---|
+| `web/src/components/` | 화면. `App.tsx`가 전체 상태를 관리 |
+| `web/src/components/map/` | 지도와 앨범 풍선 |
+| `web/src/hooks/useDrops.ts` | 남긴 노래와 반응 저장 |
+| `web/src/hooks/usePlayer.ts` | 미리듣기 재생 |
+| `web/src/lib/` | 분위기 계산, 확대 단계, 노래 검색 |
+| `web/src/data/` | 장소, 데모 데이터, 노래 목록 |
+| `font/` | Paperlogy 글꼴 원본 (SIL OFL 1.1) |
+
+## 데이터 출처
+
+- 노래 정보와 미리듣기: Apple iTunes (provided courtesy of iTunes)
+- 지도: Mapbox
+- 장소·동 경계: © OpenStreetMap contributors (ODbL)
