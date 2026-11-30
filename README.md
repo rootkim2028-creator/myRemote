@@ -8,6 +8,7 @@
 
 - [기획 요약](./기획요약_Dropin.md)
 - [전체 기획서](./Dropin_서비스_기획서_전체.md)
+- [한줄평 운영 원칙 (초안)](./dropin_memo_policy.md)
 
 두 문서가 다른 부분은 팀에서 정합니다.
 
@@ -23,8 +24,9 @@ npm run dev
 ```
 
 1. `web/.env.local`을 열고 `NEXT_PUBLIC_MAPBOX_TOKEN=` 뒤에 토큰을 붙여넣습니다.
-2. 서버를 다시 켭니다.
-3. **Chrome이나 Safari**에서 http://localhost:3000 을 엽니다. VS Code 내장 브라우저에서는 노래가 재생되지 않습니다.
+2. 한줄평 AI 검수를 쓰려면 `OPENAI_API_KEY=` 뒤에 OpenAI API 키를 넣습니다. 키가 없으면 한줄평은 확인 지연 상태로 남아 공개되지 않습니다.
+3. 서버를 다시 켭니다.
+4. **Chrome이나 Safari**에서 http://localhost:3000 을 엽니다. VS Code 내장 브라우저에서는 노래가 재생되지 않습니다.
 
 `.env.local`은 GitHub에 올리지 않습니다.
 

@@ -265,6 +265,9 @@ blockquote small { display: block; margin-top: 4px; font-size: 12px; color: var(
 .memo-field small b { font-weight: 500; font-variant-numeric: tabular-nums; }
 .memo-issue { padding: 0 4px; font-size: 12.5px; color: #ff8a8f; }
 .memo[aria-invalid='true'] { box-shadow: inset 0 0 0 1.5px #ff8a8f; }
+.memo-notice { padding: 0 4px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.memo-help { margin-bottom: 6px; padding: 10px 12px; border-radius: 12px; background: var(--raised); font-size: 13px; line-height: 1.55; }
+blockquote .memo-help { font-size: 13px; font-weight: 500; }
 fieldset { border: 0; }
 legend { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
 .mood-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }

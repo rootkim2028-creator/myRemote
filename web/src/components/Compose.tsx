@@ -5,6 +5,7 @@ import type { Player } from '@/hooks/usePlayer';
 import { checkMemo, clipMemo, MEMO_LIMIT, memoUnits } from '@/lib/memo';
 import { MOOD_IDS, MOODS } from '@/lib/moods';
 import type { MoodId, Song } from '@/lib/types';
+import { crisisHelp, hasDirectCrisisExpression, memoRevisionHint } from '@/lib/memoPolicy';
 import { CloseIcon, PauseIcon, PlayIcon, PrevIcon, SearchIcon } from './Icons';
 
 interface Props {
@@ -32,6 +33,7 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
   const term = query.trim();
   const [openedAt] = useState(() => Date.now());
   const issue = checkMemo(memo, myMemos, openedAt);
+  const blockedMemo = hasDirectCrisisExpression(memo);
 
   // 앱에 담긴 곡은 바로 보여주고, 입력이 멈추면 iTunes에서도 검색한다
   useEffect(() => {
@@ -110,7 +112,7 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
           <p className="courtesy">previews provided courtesy of iTunes</p>
         </>
       ) : (
-        <form className="compose-form" onSubmit={(e) => { e.preventDefault(); const text = clipMemo(memo.trim()); if (moods.length && !checkMemo(text, myMemos)) onSubmit(picked, moods, text); }}>
+        <form className="compose-form" onSubmit={(e) => { e.preventDefault(); const text = clipMemo(memo.trim()); if (moods.length && !hasDirectCrisisExpression(text) && !checkMemo(text, myMemos)) onSubmit(picked, moods, text); }}>
           <div className="picked">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={picked.artwork} alt="" />
@@ -122,9 +124,18 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
             <input className="memo" value={memo}
               onChange={(e) => setMemo((e.nativeEvent as InputEvent).isComposing ? e.target.value : clipMemo(e.target.value))}
               onCompositionEnd={(e) => setMemo(clipMemo(e.currentTarget.value))}
-              placeholder="한 줄 메모 (선택)" aria-label="한 줄 메모" aria-describedby="memo-limit" aria-invalid={Boolean(issue)} />
+              placeholder="한 줄 메모 (선택)" aria-label="한 줄 메모" aria-describedby="memo-limit" aria-invalid={Boolean(issue) || blockedMemo} />
             <small id="memo-limit">한글 20자 · 영문 40자<b>{Math.min(memoUnits(memo), MEMO_LIMIT)}/{MEMO_LIMIT}</b></small>
-            {issue && <p className="memo-issue" role="alert">{issue.message}</p>}
+            {blockedMemo ? (
+              <div role="alert">
+                <p className="memo-help">{crisisHelp}</p>
+                <p className="memo-issue">{memoRevisionHint}</p>
+              </div>
+            ) : issue ? (
+              <p className="memo-issue" role="alert">{issue.message}</p>
+            ) : (
+              <p className="memo-notice">한줄평을 남기면 OpenAI가 곡·장소 정보와 함께 운영 원칙 위반 여부를 확인합니다.</p>
+            )}
           </div>
           <fieldset>
             {/* 우선 사용자가 직접 고른다 (기획서 4장) */}
@@ -138,7 +149,7 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
               ))}
             </div>
           </fieldset>
-          <button type="submit" className="primary" disabled={!moods.length || Boolean(issue)}>드랍하기</button>
+          <button type="submit" className="primary" disabled={!moods.length || blockedMemo || Boolean(issue)}>드랍하기</button>
         </form>
       )}
     </div>

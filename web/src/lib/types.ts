@@ -35,6 +35,12 @@ export interface Drop {
   nick: string;
   moods: MoodId[];
   memo: string;
+  memoReview?: {
+    status: 'pending' | 'unavailable' | 'visible' | 'hidden' | 'review';
+    draft?: string;
+    code?: string | null;
+    crisis?: boolean;
+  };
   createdAt: number;
   /** EMOJI 순서대로의 반응 수 (내 반응 제외) */
   reactions: number[];
