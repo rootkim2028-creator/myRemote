@@ -141,7 +141,7 @@ img { display: block; background: var(--raised); }
 .library .song > svg { flex: none; width: 18px; height: 18px; }
 .library .status { justify-content: center; padding: 22px; font-size: 13px; color: var(--muted); }
 .card-main .library-chip { margin-top: 10px; }
-.toast-action { margin-left: 12px; padding: 4px; text-decoration: underline; font-weight: 600; }
+.toast-action { margin-left: 12px; padding: 4px; text-decoration: underline; font-weight: 500; }
 .spaces { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 12px 20px 0; pointer-events: auto; }
 .spaces button { flex: none; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: rgb(var(--panel-rgb) / 0.72); font-size: 12.5px; color: rgb(var(--ink-rgb) / 0.75); }
 .spaces button.on { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
@@ -237,12 +237,12 @@ img { display: block; background: var(--raised); }
 .icon-button.muted { color: var(--muted); }
 .icon-button svg { width: 22px; height: 22px; }
 
-.primary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; height: 50px; border-radius: var(--button-radius); background: var(--amber); color: var(--on-amber); font-size: 15.5px; font-weight: 600; }
+.primary { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; height: 50px; border-radius: var(--button-radius); background: var(--amber); color: var(--on-amber); font-size: 15.5px; font-weight: 500; }
 .primary svg { width: 20px; height: 20px; }
 .primary:disabled { opacity: 0.35; cursor: default; }
 .actions { display: flex; gap: 8px; }
 .actions .primary { flex: 1; width: auto; min-width: 0; white-space: nowrap; }
-.listen-all { flex: 0 0 122px; display: flex; justify-content: center; align-items: center; gap: 5px; height: 50px; border-radius: var(--button-radius); background: var(--raised); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.listen-all { flex: 0 0 122px; display: flex; justify-content: center; align-items: center; gap: 5px; height: 50px; border-radius: var(--button-radius); background: var(--raised); font-size: 15px; font-weight: 500; white-space: nowrap; }
 .listen-all svg { width: 18px; height: 18px; }
 .fab.secondary { background: var(--raised); color: var(--text); }
 .dock { display: flex; gap: 8px; }
@@ -347,8 +347,8 @@ legend { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
 .profile-button { flex: none; border-radius: 50%; }
 .press { transition: transform 0.12s ease-out, filter 0.12s ease-out, opacity 0.12s ease-out; }
 .press:active:not(:disabled) { transform: scale(0.95); filter: brightness(0.85); }
-.modal { position: absolute; z-index: 15; inset: 0; display: grid; place-items: center; padding: 0 24px; background: rgb(0 0 0 / 0.72); backdrop-filter: blur(8px); overflow-y: auto; }
-.modal-box { width: 100%; max-width: 350px; display: flex; flex-direction: column; gap: 10px; padding: 26px 22px 20px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
+.modal { position: absolute; z-index: 15; inset: 0; display: flex; padding: 20px 24px; background: rgb(0 0 0 / 0.72); backdrop-filter: blur(8px); overflow-y: auto; }
+.modal-box { flex: none; margin: auto; width: 100%; max-width: 350px; display: flex; flex-direction: column; gap: 10px; padding: 26px 22px 20px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
 .modal-box h2 { font-size: 20px; font-weight: 600; }
 .modal-box.login { padding-top: 34px; }
 .modal-icon { font-size: 36px; line-height: 1; margin-bottom: 4px; }
@@ -363,10 +363,10 @@ legend { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
 .check.on { background: var(--amber); border-color: var(--amber); }
 .check svg { width: 100%; height: 100%; fill: none; stroke: var(--on-amber); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .check.on svg { opacity: 1; }
-.google-button, .ghost-button, .outline-button, .danger-button { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 14px; font-size: 14.5px; font-weight: 600; }
+.google-button, .ghost-button, .outline-button, .danger-button { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 14px; font-size: 14.5px; font-weight: 500; }
 .google-button { background: #fff; color: #1f1f1f; border: 1px solid #dadce0; }
 .ghost-button { background: var(--raised); }
-.outline-button { min-height: 44px; border: 1px solid var(--line); font-size: 13px; font-weight: 300; color: rgb(var(--ink-rgb) / 0.75); }
+.outline-button { min-height: 44px; border: 1px solid var(--line); font-size: 13px; font-weight: 500; color: rgb(var(--ink-rgb) / 0.75); }
 .danger-button { background: #d85a30; color: #fff; }
 .google-button:disabled, .ghost-button:disabled, .danger-button:disabled { opacity: 0.4; cursor: default; }
 .button-pair { display: flex; gap: 10px; }
@@ -387,11 +387,6 @@ legend { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
 .legal-foot { padding: 10px 20px calc(16px + env(safe-area-inset-bottom)); }
 
 /* 마이페이지와 그 안의 목록 (홈즈의 마이페이지 구성을 따름) */
-.setup { z-index: 14; justify-content: center; }
-.setup-head { flex: none; padding: 0 24px 6px; text-align: center; }
-.setup-head h2 { font-size: 24px; font-weight: 600; }
-.setup-head p { margin-top: 6px; font-size: 14px; color: var(--muted); }
-.setup .profile-form { padding: 18px 24px max(20px, env(safe-area-inset-bottom)); }
 :root:not([data-theme='light']) :is(.profile, .library, .modal, .legal) { --bg: #0d0d0d; --surface: #141414; --raised: #1e1e1e; --text: #e8e0d0; --muted: rgb(232 224 208 / 0.58); --ink-rgb: 232 224 208; --line: rgb(255 255 255 / 0.08); color: var(--text); }
 .page-head { flex: none; display: flex; align-items: center; gap: 2px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid var(--line); }
 .page-head h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
