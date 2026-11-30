@@ -6,16 +6,16 @@ import os
 import re
 import time
 import unicodedata
-from pathlib import Path
 
 import httpx
 
 from memo_rules import MEMO_LIMIT, check_memo, has_direct_crisis_expression, is_only_denial, memo_units
+from shared_files import shared_file
 from spaces import space_name
 
 log = logging.getLogger("uvicorn.error")
 
-POLICY_FILE = Path(__file__).resolve().parent.parent / "dropin_memo_policy.md"
+POLICY_FILE = shared_file("dropin_memo_policy.md")
 CODES = [f"P{number:02d}" for number in range(1, 12)]
 SCHEMA = {
     "type": "object",

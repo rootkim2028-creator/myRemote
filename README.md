@@ -78,6 +78,26 @@ Windows는 `./.venv/bin/` 대신 `.venv\Scripts\`를 씁니다.
 - 앱의 약관·개인정보처리방침(`web/src/lib/legal.ts`)은 법률 검토 전 초안입니다.
 - 지금 DB에 저장하는 것은 프로필(닉네임, 사진)입니다. 드랍·반응·저장곡은 아직 브라우저에 저장합니다.
 
+## 배포 (Vercel)
+
+Vercel 프로젝트 하나에 화면(`web`)과 파이썬 서버(`backend`)를 함께 올립니다. 설정은 `vercel.json`에 있습니다(Vercel Services, 베타).
+
+1. Vercel에서 저장소를 가져옵니다. Framework Preset은 **Services**, Root Directory는 저장소 맨 위 폴더입니다.
+2. 환경 변수를 Vercel 화면에 직접 넣습니다. 값은 저장소에 올리지 않습니다.
+
+| 쓰는 곳 | 환경 변수 |
+|---|---|
+| 화면 | `NEXT_PUBLIC_MAPBOX_TOKEN`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| 파이썬 서버 | `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` |
+| Spotify | `SPOTIFY_CLIENT_ID`, `SPOTIFY_REDIRECT_URI`(`https://배포주소/api/spotify/callback`), `SPOTIFY_SESSION_SECRET` |
+
+`BACKEND_URL`은 넣지 않습니다. 어느 요청이 파이썬 서버로 가는지는 `vercel.json`의 `rewrites`가 정합니다. **파이썬 API를 새로 만들면 여기에도 추가**해야 합니다.
+
+3. 배포 주소를 Supabase(URL Configuration), Google(승인된 JavaScript 원본), Spotify(Redirect URIs), Mapbox(키의 주소 제한)에 등록합니다.
+4. `https://배포주소/api/health`가 `ok`, `openaiKey`, `supabase` 모두 `true`인지 확인합니다.
+
+파이썬 서버가 `backend` 밖의 파일을 새로 읽게 되면 `backend/shared_files.py`를 쓰고 `vercel.json`의 `buildCommand`에도 그 파일을 추가합니다.
+
 ## 초안에서 해볼 수 있는 것
 
 - 지도에서 장소별 분위기와 겹친 앨범 카드 보기, 확대해서 곡별 앨범 보기
@@ -107,6 +127,7 @@ Windows는 `./.venv/bin/` 대신 `.venv\Scripts\`를 씁니다.
 | `web/src/lib/` | 분위기 계산, 확대 단계, 노래 검색 |
 | `web/src/data/` | 장소, 데모 데이터, 노래 목록 |
 | `font/` | Paperlogy 글꼴 원본 (SIL OFL 1.1) |
+| `vercel.json` | Vercel 배포 설정 |
 
 ## 데이터 출처
 
