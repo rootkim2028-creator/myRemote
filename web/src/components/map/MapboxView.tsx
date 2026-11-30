@@ -6,7 +6,7 @@ import Map, { Layer, Marker, Source, type MapRef } from 'react-map-gl/mapbox';
 import { BOUNDARY_ATTRIBUTION, SPACES } from '@/data/spaces';
 import { offset, pointInRing, spotsInBoundary } from '@/lib/geo';
 import { useTheme } from '@/lib/theme';
-import { insideWidth, levelForWidth, metersPerPixel, VIEW, zoomForWidth } from '@/lib/zoom';
+import { cardNearness, insideWidth, levelForWidth, metersPerPixel, VIEW, zoomForWidth } from '@/lib/zoom';
 import Balloon from './Balloon';
 import MoodSpot from './MoodSpot';
 import { dropinLightStyle, dropinStyle } from './style';
@@ -46,6 +46,8 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
   const mapRef = useRef<MapRef>(null);
   const light = useTheme() === 'light';
   const [ready, setReady] = useState(false);
+  // 지금 학교의 앨범 카드는 가까이 볼수록 커진다. 크기는 CSS 값(--near)으로 바로 넘겨 화면을 다시 그리지 않는다
+  const [close, setClose] = useState(true); // 큰 카드의 글자를 보여줄 만큼 가까운지
   const { space } = spaces.find((s) => s.space.id === spaceId)!;
   // 지도 글자도 앱 글꼴로 그린다
   const [font] = useState(() => getComputedStyle(document.body).fontFamily);
@@ -56,7 +58,7 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
     const all = overview();
     const meters = camera.level === 'far' ? all.width : camera.level === 'mood' ? VIEW.mood : insideWidth(target);
     mapRef.current?.flyTo({
-      center: camera.level === 'far' ? all.center : target.center,
+      center: camera.level === 'far' ? all.center : camera.level === 'mood' ? target.middle : target.center,
       zoom: zoomForWidth(meters, LAT, size.width),
       padding: { ...insets[camera.level], left: 0, right: 0 },
       duration: 1100,
@@ -97,8 +99,8 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
       mapStyle={CUSTOM_STYLE || (light ? dropinLightStyle : dropinStyle)}
       localFontFamily={font}
       initialViewState={{
-        longitude: space.center[0],
-        latitude: space.center[1],
+        longitude: space.middle[0],
+        latitude: space.middle[1],
         zoom: zoomForWidth(VIEW.mood, LAT, size.width),
         padding: { ...insets.mood, left: 0, right: 0 },
       }}
@@ -125,7 +127,11 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
       }}
       // originalEvent가 있으면 사용자가 직접 움직인 것
       onZoom={(event) => {
-        if (event.originalEvent) onLevel(levelForWidth(metersPerPixel(LAT, event.viewState.zoom) * size.width));
+        const width = metersPerPixel(LAT, event.viewState.zoom) * size.width;
+        const near = cardNearness(width);
+        event.target.getContainer().style.setProperty('--near', near.toFixed(3));
+        setClose(near > 0);
+        if (event.originalEvent) onLevel(levelForWidth(width));
       }}
       onMoveEnd={(event) => {
         if (!event.originalEvent) return;
@@ -166,8 +172,8 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
 
       {level === 'mood' && spaces.map(({ space: s, mood, count, picks }) => (
         // 지금 보는 공간의 카드가 이웃 공간의 작은 카드 위에 놓인다
-        <Marker key={s.id} longitude={s.center[0]} latitude={s.center[1]} style={{ zIndex: s.id === spaceId ? 2 : 1 }}>
-          <MoodSpot space={s} mood={mood} count={count} picks={picks} focused={s.id === spaceId} onEnter={() => onGo(s.id, 'inside')} />
+        <Marker key={s.id} longitude={s.middle[0]} latitude={s.middle[1]} style={{ zIndex: s.id === spaceId ? 2 : 1 }}>
+          <MoodSpot space={s} mood={mood} count={count} picks={picks} focused={close && s.id === spaceId} onEnter={() => onGo(s.id, 'inside')} />
         </Marker>
       ))}
 

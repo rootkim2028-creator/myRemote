@@ -22,6 +22,8 @@ export interface Space {
   short: string;
   /** [경도, 위도] */
   center: [number, number];
+  /** 장소 모양의 가운데. 기본 확대에서 앨범 카드와 지도의 중심 */
+  middle: [number, number];
   radius: number; // m
   /** 실제 장소 모양 (바깥 테두리, [경도, 위도]) */
   boundary: [number, number][];

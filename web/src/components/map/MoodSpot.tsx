@@ -4,7 +4,7 @@ import { dotColor } from '@/lib/moods';
 import { PICK_LABEL, type Pick } from '@/lib/picks';
 import type { Space } from '@/lib/types';
 
-const STEP_MS = 3500; // 다음 곡으로 넘어가는 간격
+const STEP_MS = 2000; // 다음 곡으로 넘어가는 간격. 점이 차오르는 시간(globals.css)과 같게
 
 interface Props {
   space: Space;
@@ -19,6 +19,7 @@ interface Props {
 
 /**
  * 기본 확대의 앨범 카드. 겹친 앨범의 맨 앞 장이 옆으로 넘어가며 다음 픽이 나온다.
+ * 지금 보는 학교의 카드는 지도를 가까이할수록 서서히 커진다 (--near: 0 ~ 1).
  * 누르면 공간 안으로 들어간다.
  */
 export default function MoodSpot({ space, mood, count, picks, focused, onEnter }: Props) {
@@ -31,7 +32,6 @@ export default function MoodSpot({ space, mood, count, picks, focused, onEnter }
 
   const size = picks.length;
   const active = size ? turn % size : 0;
-  const pick = picks[active];
 
   return (
     <button
@@ -47,14 +47,15 @@ export default function MoodSpot({ space, mood, count, picks, focused, onEnter }
       <span className="spot-name">
         <i style={{ background: dotColor(mood) }} />
         <b>{space.name}</b>
-        {focused && <span className="spot-count">{count}곡</span>}
+        {/* 작게 보일 때는 CSS가 접는다 */}
+        <span className="spot-count">{count}곡</span>
       </span>
 
       <span className="spot-stack" aria-hidden="true">
         {picks.map(({ period, artwork }, index) => {
           const depth = (index - active + size) % size; // 0이 맨 앞
-          // 방금까지 맨 앞이던 장은 옆으로 넘어간 뒤 맨 뒤로 간다
-          const leaving = turn > 0 && depth === size - 1;
+          // 방금까지 맨 앞이던 장은 옆으로 날아간 뒤 맨 뒤에서 다시 나타난다
+          const leaving = turn > 0 && size > 1 && depth === size - 1;
           return (
             <span key={period} className={`spot-album depth-${depth} ${leaving ? 'leaving' : ''}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -64,23 +65,27 @@ export default function MoodSpot({ space, mood, count, picks, focused, onEnter }
         })}
       </span>
 
-      {focused && pick && (
-        <>
-          <span className="spot-pick">
-            <span className="spot-pick-text" key={pick.period}>
-              <b>{pick.title}</b>
-              <small>
-                {PICK_LABEL[pick.period]}
-                {pick.example && <em>예시</em>}
-              </small>
-            </span>
+      {focused && size > 0 && (
+        <span className="spot-pick" aria-hidden="true">
+          {/* 세 곡의 글자를 같은 자리에 겹쳐 두고 부드럽게 바꾼다. 카드 크기가 흔들리지 않는다 */}
+          <span className="spot-texts">
+            {picks.map(({ period, title, example }, index) => (
+              <span key={period} className={`spot-text ${index === active ? 'on' : (index - active + size) % size === size - 1 ? 'past' : ''}`}>
+                <b>{title}</b>
+                <small>
+                  {PICK_LABEL[period]}
+                  {example && <em>예시</em>}
+                </small>
+              </span>
+            ))}
           </span>
           {size > 1 && (
-            <span className="spot-dots" aria-hidden="true">
+            <span className="spot-dots">
+              {/* 지금 곡의 점은 길어지고, 다음으로 넘어갈 때까지 차오른다 */}
               {picks.map(({ period }, index) => <i key={period} className={index === active ? 'on' : ''} />)}
             </span>
           )}
-        </>
+        </span>
       )}
     </button>
   );

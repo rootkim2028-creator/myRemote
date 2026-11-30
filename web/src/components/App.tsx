@@ -161,9 +161,10 @@ export default function App() {
   const sheetInset = (shownSnap === 'low' ? LOW_SHEET : halfSheet) + 12;
   const insets = useMemo(() => ({
     far: { top: TOP_INSET, bottom: LOW_SHEET + 12 },
-    mood: { top: TOP_INSET, bottom: LOW_SHEET + 12 },
+    // 낮은 화면에서는 앨범 카드 아래가 '전체 지도' 버튼에 닿지 않게 중심을 올린다
+    mood: { top: TOP_INSET, bottom: LOW_SHEET + 12 + (height < 700 ? 48 : 0) },
     inside: { top: TOP_INSET, bottom: halfSheet + 12 },
-  }), [halfSheet]);
+  }), [halfSheet, height]);
   const size = useMemo(() => ({ width, height }), [width, height]);
 
   const current = drops.find((d) => d.id === player.current);

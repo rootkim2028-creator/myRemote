@@ -1,3 +1,4 @@
+import { centroid } from '@/lib/geo';
 import type { Space } from '@/lib/types';
 import boundaries from './boundaries.json';
 
@@ -18,7 +19,8 @@ const LIST = [
 
 export const SPACES: Space[] = LIST.map((space) => {
   const place = boundaries.places[space.id];
-  return { ...space, center: place.center as [number, number], boundary: place.ring as [number, number][] };
+  const boundary = place.ring as [number, number][];
+  return { ...space, center: place.center as [number, number], middle: centroid(boundary), boundary };
 });
 
 /** 행정동 경계와 그 안에 있는 공간 */

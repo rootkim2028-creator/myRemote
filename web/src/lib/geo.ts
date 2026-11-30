@@ -17,6 +17,23 @@ export function spot(index: number): { x: number; y: number } {
   return { x: r * Math.cos(angle), y: r * Math.sin(angle) };
 }
 
+/** 장소 모양의 면적 중심. 앨범 카드를 모양의 가운데에 놓는 데 쓴다 */
+export function centroid(ring: [number, number][]): [number, number] {
+  const [x0, y0] = ring[0]; // 좌표 값이 커서 생기는 계산 오차를 줄이려고 첫 점 기준으로 계산
+  let area = 0;
+  let x = 0;
+  let y = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = [ring[i][0] - x0, ring[i][1] - y0];
+    const [xj, yj] = [ring[j][0] - x0, ring[j][1] - y0];
+    const cross = xj * yi - xi * yj;
+    area += cross;
+    x += (xj + xi) * cross;
+    y += (yj + yi) * cross;
+  }
+  return [x0 + x / (3 * area), y0 + y / (3 * area)];
+}
+
 export function pointInRing([x, y]: [number, number], ring: [number, number][]): boolean {
   let hit = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
