@@ -118,7 +118,7 @@ export default function Compose({ place, songs, player, onSubmit, onClose }: Pro
           <small role="status">{blockedMemo ? memoRevisionHint : '한줄평을 남기면 OpenAI가 곡·장소 정보와 함께 운영 원칙 위반 여부를 확인합니다.'}</small>
           <fieldset>
             {/* AI 연결 전 임시 입력. 실제 서비스에서는 AI가 무드를 정한다 */}
-            <legend>이 장소에서 느낀 분위기를 1~2개 골라주세요</legend>
+            <legend>무드 1~2개 (AI 연결 전까지 직접 선택)</legend>
             <div className="mood-pick">
               {MOOD_IDS.map((id) => (
                 <button type="button" key={id} className={moods.includes(id) ? 'on' : ''} aria-pressed={moods.includes(id)} style={{ '--t': MOODS[id].color } as CSSProperties}
