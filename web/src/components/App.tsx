@@ -196,6 +196,16 @@ export default function App() {
     if (!player.isOn(dropId)) play(dropId);
   };
 
+  /** 열린 플레이어를 유지하면서 같은 공간의 이전·다음 곡으로 이동 */
+  const navigateFocus = (direction: -1 | 1) => {
+    if (!focus || newest.length < 2) return;
+    const index = newest.findIndex((drop) => drop.id === focus.dropId);
+    if (index < 0) return;
+    const next = newest[(index + direction + newest.length) % newest.length];
+    setFocus({ dropId: next.id, from: pointOf(balloonArt(next.id)), leaving: false });
+    play(next.id);
+  };
+
   /** 미리듣기를 멈추고 앨범을 제자리로 */
   const stopListening = () => {
     setQueue(null);
@@ -333,6 +343,8 @@ export default function App() {
           leaving={focused.leaving}
           onExpand={(element) => openCard(focusDrop.id, element)}
           onStop={stopListening}
+          onNavigate={navigateFocus}
+          canNavigate={newest.length > 1}
         />
       )}
 

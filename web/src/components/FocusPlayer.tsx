@@ -3,7 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Player } from '@/hooks/usePlayer';
 import type { Song } from '@/lib/types';
-import { CloseIcon, ExpandIcon } from './Icons';
+import { CloseIcon, ExpandIcon, NextIcon, PrevIcon } from './Icons';
 
 interface Props {
   song: Song;
@@ -18,6 +18,8 @@ interface Props {
   /** 가운데 앨범을 누르면 그 자리에서 곡 카드가 펼쳐진다 */
   onExpand: (element: HTMLElement) => void;
   onStop: () => void;
+  onNavigate: (direction: -1 | 1) => void;
+  canNavigate: boolean;
 }
 
 const BARS = 12;
@@ -45,7 +47,7 @@ function Wave({ side }: { side: 'left' | 'right' }) {
  * 지도에서 누른 앨범이 화면 가운데로 날아와 양옆에 음파가 나오는 미리듣기.
  * 물결은 정해진 움직임이고, 앨범 둘레의 선이 재생 위치다.
  */
-export default function FocusPlayer({ song, color, player, center, from, leaving, onExpand, onStop }: Props) {
+export default function FocusPlayer({ song, color, player, center, from, leaving, onExpand, onStop, onNavigate, canNavigate }: Props) {
   const art = useRef<HTMLButtonElement>(null);
   const { getTime, playing } = player;
 
@@ -66,6 +68,7 @@ export default function FocusPlayer({ song, color, player, center, from, leaving
       <div className="focus-shade" />
       <div className="focus-stage">
         <Wave side="left" />
+        <button type="button" className="focus-nav previous" onClick={() => onNavigate(-1)} disabled={!canNavigate} aria-label="이전 곡"><PrevIcon /></button>
         <button type="button" className="focus-art" ref={art} onClick={(e) => onExpand(e.currentTarget)} aria-label={`${song.title} 크게 보기`}>
           <span className="focus-rings" aria-hidden><i /><i /><i /></span>
           <span className="focus-progress" aria-hidden />
@@ -73,6 +76,7 @@ export default function FocusPlayer({ song, color, player, center, from, leaving
           <img src={song.artwork} alt="" />
           <span className="focus-expand" aria-hidden><ExpandIcon /></span>
         </button>
+        <button type="button" className="focus-nav next" onClick={() => onNavigate(1)} disabled={!canNavigate} aria-label="다음 곡"><NextIcon /></button>
         <Wave side="right" />
       </div>
       <div className="focus-title">

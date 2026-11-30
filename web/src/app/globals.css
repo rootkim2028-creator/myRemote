@@ -116,6 +116,11 @@ img { display: block; background: var(--raised); }
 .focus button { pointer-events: auto; }
 .focus-shade { position: absolute; left: 0; right: 0; top: -170px; height: 340px; background: radial-gradient(62% 50% at 50% 50%, rgb(8 8 10 / 0.72), rgb(8 8 10 / 0.35) 55%, transparent); animation: fade 0.35s ease-out both; }
 .focus-stage { position: absolute; left: 0; right: 0; top: -66px; height: 132px; display: flex; align-items: center; justify-content: center; gap: 20px; }
+.focus-nav { position: absolute; z-index: 2; top: 50%; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid rgb(255 255 255 / 0.22); border-radius: 50%; background: rgb(18 24 27 / 0.88); color: var(--text); transform: translateY(-50%); box-shadow: 0 5px 16px rgb(0 0 0 / 0.35); }
+.focus-nav.previous { left: calc(50% - 94px); }
+.focus-nav.next { right: calc(50% - 94px); }
+.focus-nav svg { width: 20px; height: 20px; }
+.focus-nav:disabled { opacity: 0.4; }
 .wave { display: flex; align-items: center; gap: 4px; width: 100px; height: 80px; animation: fade 0.35s 0.25s ease-out both; }
 .wave.left { justify-content: flex-end; }
 .wave i { flex: none; width: 4px; border-radius: 4px; background: var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 75%, transparent); animation: bar 0.8s ease-in-out infinite alternate; }
@@ -151,6 +156,9 @@ img { display: block; background: var(--raised); }
 @media (max-height: 699px) {
   .focus-shade { top: -130px; height: 260px; }
   .focus-stage { top: -46px; height: 92px; }
+  .focus-nav { width: 34px; height: 34px; }
+  .focus-nav.previous { left: calc(50% - 72px); }
+  .focus-nav.next { right: calc(50% - 72px); }
   .focus-art { width: 88px; height: 88px; }
   .focus-title { top: 56px; gap: 6px; }
   .wave { height: 60px; }
