@@ -325,7 +325,7 @@ export default function App() {
             <button type="button" className="primary" onClick={() => setComposing(true)}><PlusIcon />이 공간에 드랍하기</button>
           ) : (
             <div className="dock">
-              <button type="button" className="primary" onClick={() => go(spaceId, 'inside')}><PlayIcon />{here.count}곡 들어보기</button>
+              <button type="button" className="primary" onClick={() => go(spaceId, 'inside')}>지도에서 {here.count}곡 보기</button>
               <button type="button" className="fab secondary" onClick={() => setComposing(true)} aria-label="이 공간에 드랍하기"><PlusIcon /></button>
             </div>
           )
