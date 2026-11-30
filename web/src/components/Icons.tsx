@@ -6,6 +6,7 @@ export const PauseIcon = () => <svg {...base} fill="currentColor"><rect x="6.5" 
 export const PrevIcon = () => <svg {...base} {...line}><path d="m15 6-6 6 6 6" /></svg>;
 export const NextIcon = () => <svg {...base} {...line}><path d="m9 6 6 6-6 6" /></svg>;
 export const DownIcon = () => <svg {...base} {...line}><path d="m6 9 6 6 6-6" /></svg>;
+export const DownloadIcon = () => <svg {...base} {...line}><path d="M12 3v11m0 0 4-4m-4 4-4-4" /><path d="M5 17v3h14v-3" /></svg>;
 export const CloseIcon = () => <svg {...base} {...line}><path d="M6 6l12 12M18 6 6 18" /></svg>;
 export const PlusIcon = () => <svg {...base} {...line} strokeWidth={2.4}><path d="M12 5v14M5 12h14" /></svg>;
 export const OverviewIcon = () => <svg {...base} {...line}><path d="m3 7 6-3 6 3 6-3v13l-6 3-6-3-6 3V7Zm6-3v13m6-10v13" /></svg>;

@@ -10,6 +10,7 @@ interface ItunesTrack {
   artworkUrl100?: string;
   previewUrl?: string;
   trackViewUrl: string;
+  trackTimeMillis?: number;
 }
 
 export class RateLimitError extends Error {}
@@ -42,6 +43,7 @@ export async function searchSongs(term: string, limit = 12): Promise<Song[]> {
       artwork: (best.artworkUrl100 ?? '').replace('100x100bb', '600x600bb'),
       preview: best.previewUrl ?? track.previewUrl ?? null,
       url: best.trackViewUrl,
+      durationMs: track.trackTimeMillis,
     };
   });
 }

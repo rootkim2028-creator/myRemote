@@ -11,6 +11,9 @@ export interface Song {
   artwork: string;
   preview: string | null;
   url: string;
+  /** 곡 출처가 ISRC를 제공하는 경우 Spotify 매칭에 사용 */
+  isrc?: string;
+  durationMs?: number;
 }
 
 export interface Space {
