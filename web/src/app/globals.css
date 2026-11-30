@@ -7,7 +7,7 @@
   --line: rgb(255 255 255 / 0.09);
   --text: #f4f4f6;
   --muted: #94949e;
-  --button-radius: 14px; /* 아래 버튼들의 모서리 */
+  --button-radius: 18px; /* 아래 버튼들의 모서리 */
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
