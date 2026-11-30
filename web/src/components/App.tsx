@@ -340,6 +340,7 @@ export default function App() {
         <Compose
           place={space.name}
           songs={[...songs.values()]}
+          myMemos={drops.filter((d) => d.mine)}
           player={player}
           onSubmit={submit}
           onClose={() => { if (player.current?.startsWith('preview:')) player.stop(); setComposing(false); }}

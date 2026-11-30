@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { Player } from '@/hooks/usePlayer';
+import { checkMemo, clipMemo, MEMO_LIMIT, memoUnits } from '@/lib/memo';
 import { MOOD_IDS, MOODS } from '@/lib/moods';
 import type { MoodId, Song } from '@/lib/types';
 import { CloseIcon, PauseIcon, PlayIcon, PrevIcon, SearchIcon } from './Icons';
@@ -9,6 +10,8 @@ import { CloseIcon, PauseIcon, PlayIcon, PrevIcon, SearchIcon } from './Icons';
 interface Props {
   place: string;
   songs: Song[];
+  /** 내가 앞서 남긴 메모 (반복 검사용) */
+  myMemos: { memo: string; createdAt: number }[];
   player: Player;
   onSubmit: (song: Song, moods: MoodId[], memo: string) => void;
   onClose: () => void;
@@ -20,13 +23,15 @@ interface Result {
   error?: string;
 }
 
-export default function Compose({ place, songs, player, onSubmit, onClose }: Props) {
+export default function Compose({ place, songs, myMemos, player, onSubmit, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<Result>({ term: '', songs: [] });
   const [picked, setPicked] = useState<Song | null>(null);
   const [memo, setMemo] = useState('');
   const [moods, setMoods] = useState<MoodId[]>([]);
   const term = query.trim();
+  const [openedAt] = useState(() => Date.now());
+  const issue = checkMemo(memo, myMemos, openedAt);
 
   // 앱에 담긴 곡은 바로 보여주고, 입력이 멈추면 iTunes에서도 검색한다
   useEffect(() => {
@@ -105,17 +110,25 @@ export default function Compose({ place, songs, player, onSubmit, onClose }: Pro
           <p className="courtesy">previews provided courtesy of iTunes</p>
         </>
       ) : (
-        <form className="compose-form" onSubmit={(e) => { e.preventDefault(); if (moods.length) onSubmit(picked, moods, memo.trim()); }}>
+        <form className="compose-form" onSubmit={(e) => { e.preventDefault(); const text = clipMemo(memo.trim()); if (moods.length && !checkMemo(text, myMemos)) onSubmit(picked, moods, text); }}>
           <div className="picked">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={picked.artwork} alt="" />
             <b>{picked.title}</b>
             <span>{picked.artist}</span>
           </div>
-          <input className="memo" maxLength={20} value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="한 줄 메모 (선택, 20자)" aria-label="한 줄 메모" />
+          <div className="memo-field">
+            {/* 한글은 글자를 조합하는 중에 자르면 입력이 깨져, 조합이 끝난 뒤에 자른다 */}
+            <input className="memo" value={memo}
+              onChange={(e) => setMemo((e.nativeEvent as InputEvent).isComposing ? e.target.value : clipMemo(e.target.value))}
+              onCompositionEnd={(e) => setMemo(clipMemo(e.currentTarget.value))}
+              placeholder="한 줄 메모 (선택)" aria-label="한 줄 메모" aria-describedby="memo-limit" aria-invalid={Boolean(issue)} />
+            <small id="memo-limit">한글 20자 · 영문 40자<b>{Math.min(memoUnits(memo), MEMO_LIMIT)}/{MEMO_LIMIT}</b></small>
+            {issue && <p className="memo-issue" role="alert">{issue.message}</p>}
+          </div>
           <fieldset>
-            {/* AI 연결 전 임시 입력. 실제 서비스에서는 AI가 무드를 정한다 */}
-            <legend>무드 1~2개 (AI 연결 전까지 직접 선택)</legend>
+            {/* 우선 사용자가 직접 고른다 (기획서 4장) */}
+            <legend>무드 1~2개를 골라주세요</legend>
             <div className="mood-pick">
               {MOOD_IDS.map((id) => (
                 <button type="button" key={id} className={moods.includes(id) ? 'on' : ''} aria-pressed={moods.includes(id)} style={{ '--t': MOODS[id].color } as CSSProperties}
@@ -125,7 +138,7 @@ export default function Compose({ place, songs, player, onSubmit, onClose }: Pro
               ))}
             </div>
           </fieldset>
-          <button type="submit" className="primary" disabled={!moods.length}>드랍하기</button>
+          <button type="submit" className="primary" disabled={!moods.length || Boolean(issue)}>드랍하기</button>
         </form>
       )}
     </div>
