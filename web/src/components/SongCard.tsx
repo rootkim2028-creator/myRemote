@@ -3,7 +3,7 @@ import type { Player } from '@/hooks/usePlayer';
 import { crisisHelp } from '@/lib/memoPolicy';
 import { EMOJI, MOODS, NEUTRAL_COLOR } from '@/lib/moods';
 import type { Drop, Song } from '@/lib/types';
-import { DownloadIcon, DownIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon } from './Icons';
+import { BookmarkIcon, DownIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, SpotifyIcon } from './Icons';
 import Progress from './Progress';
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
   myName?: string;
   bookmarked: boolean;
   onBookmark: () => void;
+  onSpotify: () => void;
   song: Song;
   place: string;
   now: number;
@@ -31,7 +32,7 @@ const ago = (from: number, now: number) => {
   return hours < 1 ? '방금' : `${hours}시간 전`;
 };
 
-export default function SongCard({ drop, onRetry, onDelete, myName, bookmarked, onBookmark, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
+export default function SongCard({ drop, onRetry, onDelete, myName, bookmarked, onBookmark, onSpotify, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
   const active = player.current === drop.id;
   const playing = active && player.playing;
   const query = encodeURIComponent(`${song.artist} ${song.title}`);
@@ -52,23 +53,28 @@ export default function SongCard({ drop, onRetry, onDelete, myName, bookmarked, 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={song.artwork} alt={`${song.title} 앨범 커버`} />
         </div>
-        <h2>{song.title}</h2>
-        <p className="card-artist">{song.artist}</p>
-        <button type="button" className={`song-save-button ${bookmarked ? 'is-saved' : ''}`} aria-label={bookmarked ? '저장한 곡에서 제거' : '내 곡 목록에 저장'} aria-pressed={bookmarked} title={bookmarked ? '저장한 곡에서 제거' : '내 곡 목록에 저장'} onClick={onBookmark}><DownloadIcon /></button>
-        <div className="mood-tags">
-          {drop.moods.map((m) => <span key={m} style={{ '--t': MOODS[m].color } as CSSProperties}>{MOODS[m].name}</span>)}
+        <div className="card-meta">
+          {drop.moods.map((m) => <span className="mood-tag" key={m} style={{ '--t': MOODS[m].color } as CSSProperties}>{MOODS[m].name}</span>)}
+          <small>{drop.mine && myName ? myName : drop.nick} · {ago(drop.createdAt, now)}</small>
         </div>
         <blockquote>
-          {drop.memo && <p>“{drop.memo}”</p>}
+          {drop.memo && <p className="card-memo">“{drop.memo}”</p>}
           {drop.memoReview?.status === 'pending' && <p role="status">한줄평 확인 중…</p>}
           {drop.memoReview?.status === 'hidden' && <p>운영 원칙에 따라 가려진 한줄평입니다.</p>}
           {drop.memoReview?.status === 'unavailable' && <p>한줄평 확인이 지연됐어요. {drop.mine && <button type="button" onClick={onRetry}>다시 확인</button>}</p>}
           {drop.mine && drop.memoReview?.crisis && <p className="memo-help">{crisisHelp}</p>}
-          <small>{drop.mine && myName ? myName : drop.nick} · {ago(drop.createdAt, now)}</small>
         </blockquote>
       </div>
 
       <div className="card-controls">
+        <div className="card-title">
+          <div>
+            <h2>{song.title}</h2>
+            <p className="card-artist">{song.artist}</p>
+          </div>
+          <button type="button" className="spotify-button press" onClick={onSpotify} aria-label="Spotify로 내보내기" title="Spotify로 내보내기"><SpotifyIcon /></button>
+          <button type="button" className={`song-save-button press ${bookmarked ? 'is-saved' : ''}`} onClick={onBookmark} aria-pressed={bookmarked} aria-label={bookmarked ? '저장한 곡에서 제거' : '저장한 곡에 담기'} title={bookmarked ? '저장한 곡에서 제거' : '저장한 곡에 담기'}><BookmarkIcon filled={bookmarked} /></button>
+        </div>
         <Progress player={player} active={active} times />
         <div className="transport">
           <button type="button" className="icon-button" onClick={() => onStep(-1)} aria-label="이전 곡"><PrevIcon /></button>

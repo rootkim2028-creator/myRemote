@@ -16,7 +16,7 @@ SPOTIFY_SESSION_SECRET=32자_이상의_무작위_비밀값
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
-4. 개발 서버를 재시작하고 `http://127.0.0.1:3000`으로 접속합니다. 저장한 곡 화면에서 Spotify 계정을 연결한 뒤 플레이리스트를 만듭니다.
+4. 개발 서버를 재시작하고 `http://127.0.0.1:3000`으로 접속합니다. 곡 화면의 곡 제목 옆 Spotify 버튼이나 저장한 곡 화면에서 계정을 연결한 뒤, 저장한 곡으로 플레이리스트를 만듭니다.
 
 인증은 Authorization Code + PKCE를 사용합니다. 액세스/리프레시 토큰은 JavaScript에서 읽을 수 없는 HttpOnly 쿠키에 암호화해 저장하며, Client ID 외에 Client Secret은 사용하지 않습니다. 공개 플레이리스트는 선택 사항이며 기본은 비공개입니다.
 

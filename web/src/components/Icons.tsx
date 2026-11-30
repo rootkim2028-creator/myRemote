@@ -6,8 +6,9 @@ export const PauseIcon = () => <svg {...base} fill="currentColor"><rect x="6.5" 
 export const PrevIcon = () => <svg {...base} {...line}><path d="m15 6-6 6 6 6" /></svg>;
 export const NextIcon = () => <svg {...base} {...line}><path d="m9 6 6 6-6 6" /></svg>;
 export const DownIcon = () => <svg {...base} {...line}><path d="m6 9 6 6 6-6" /></svg>;
-export const DownloadIcon = () => <svg {...base} {...line}><path d="M12 3v11m0 0 4-4m-4 4-4-4" /><path d="M5 17v3h14v-3" /></svg>;
+export const BookmarkIcon = ({ filled }: { filled?: boolean }) => <svg {...base} {...line} fill={filled ? 'currentColor' : 'none'}><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4.2L6 21Z" /></svg>;
 export const CloseIcon = () => <svg {...base} {...line}><path d="M6 6l12 12M18 6 6 18" /></svg>;
+export const SpotifyIcon = () => <svg {...base} {...line}><path d="M5 8.600c4.600-1.4 10-1 14 1.200" strokeWidth={2.600} /><path d="M6.2 12.800c3.8-1.1 8.100-.7 11.200 1.100" strokeWidth={2.2} /><path d="M7.4 16.700c2.900-.8 6.100-.5 8.500.9" strokeWidth={1.900} /></svg>;
 export const PlusIcon = () => <svg {...base} {...line} strokeWidth={2.4}><path d="M12 5v14M5 12h14" /></svg>;
 export const OverviewIcon = () => <svg {...base} {...line}><path d="m3 7 6-3 6 3 6-3v13l-6 3-6-3-6 3V7Zm6-3v13m6-10v13" /></svg>;
 export const TargetIcon = () => <svg {...base} {...line}><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>;

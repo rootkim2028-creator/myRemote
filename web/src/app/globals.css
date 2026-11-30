@@ -135,42 +135,66 @@ img { display: block; background: var(--raised); }
 .weather-switch[aria-checked='true'] b { right: auto; left: 10px; color: var(--on-amber); }
 .brand h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.04em; }
 .brand em { color: var(--amber); font-style: normal; }
-.spotify-export { display: flex; flex-direction: column; gap: 11px; margin: 10px 16px 6px; padding: 14px; border: 1px solid rgb(30 215 96 / 0.28); border-radius: 16px; background: linear-gradient(135deg, rgb(30 215 96 / 0.09), var(--raised) 55%); }
-.spotify-export-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.spotify-export-head > div { display: flex; flex-direction: column; gap: 3px; }
-.spotify-export-head b { font-size: 14px; }
-.spotify-export-head span, .spotify-export-note { color: var(--muted); font-size: 11px; }
-.spotify-connected { flex: none; padding: 4px 8px; border-radius: 99px; background: rgb(30 215 96 / 0.15); color: #72e69c !important; }
+/* Spotify에서 모아 듣기 (저장한 곡 화면, 곡 화면 팝업) */
+.spotify-export { flex: none; display: flex; flex-direction: column; gap: 14px; margin: 14px 16px 8px; padding: 18px 16px 16px; border: 1px solid rgb(30 215 96 / 0.3); border-radius: 20px; background: linear-gradient(160deg, rgb(30 215 96 / 0.16), var(--raised) 62%); --spotify-text: #72e69c; }
+:root[data-theme='light'] .spotify-export { --spotify-text: #0b6b30; }
+.spotify-export-head { display: flex; align-items: center; gap: 12px; }
+.spotify-export-head > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.spotify-export-head b { font-size: 16px; }
+.spotify-export-head > div > span, .spotify-export-note { color: var(--muted); font-size: 12px; line-height: 1.5; word-break: keep-all; }
+.spotify-mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #1ed760; color: #06140a; }
+.spotify-mark svg { width: 30px; height: 30px; }
+.spotify-connected { flex: none; padding: 4px 8px; border-radius: 99px; background: rgb(30 215 96 / 0.16); color: var(--spotify-text); font-size: 11px; }
+.spotify-covers { display: flex; align-items: center; }
+.spotify-covers img, .spotify-covers em { flex: none; width: 46px; height: 46px; border-radius: 12px; border: 2px solid var(--raised); }
+.spotify-covers > * + * { margin-left: -10px; }
+.spotify-covers em { position: relative; display: grid; place-items: center; background: var(--surface); font-size: 12px; font-style: normal; }
+.spotify-primary { width: 100%; min-height: 48px; border-radius: 14px; background: #1ed760; color: #06140a; font-size: 14.5px; font-weight: 500; }
+.spotify-primary:disabled { background: rgb(var(--ink-rgb) / 0.08); color: var(--muted); cursor: default; }
 .spotify-export-note code { color: var(--text); }
-.spotify-export-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.spotify-export-action > button, .spotify-export-submit { min-height: 38px; padding: 0 14px; border-radius: 99px; background: #1ed760; color: #06140a; font-size: 12px; font-weight: 500; }
-.spotify-playlist-name { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 11px; }
-.spotify-playlist-name input { width: 100%; height: 38px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; background: rgb(var(--ink-rgb) / 0.06); color: var(--text); font-size: 13px; }
-.spotify-public-option { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+.spotify-playlist-name { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12px; }
+.spotify-playlist-name input { width: 100%; height: 44px; padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; background: rgb(var(--ink-rgb) / 0.06); color: var(--text); font-size: 16px; }
+.spotify-public-option { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .spotify-public-option input { accent-color: #1ed760; }
-.spotify-export-submit:disabled { opacity: 0.55; cursor: wait; }
-.spotify-export-error { color: var(--danger); font-size: 11.5px; }
-.spotify-partial-link { color: #72e69c; font-size: 11.5px; text-decoration: underline; text-underline-offset: 2px; }
-.spotify-export-result { display: flex; flex-direction: column; gap: 7px; font-size: 11.5px; }
-.spotify-export-result a { color: #72e69c; text-decoration: underline; text-underline-offset: 2px; }
+.spotify-export-error { color: var(--danger); font-size: 12px; line-height: 1.5; }
+.spotify-partial-link { color: var(--spotify-text); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.spotify-export-result { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+.spotify-export-result .spotify-open { display: grid; place-items: center; min-height: 44px; border: 1px solid #1ed760; border-radius: 14px; color: var(--spotify-text); font-size: 14px; font-weight: 500; }
 .spotify-export-result details { color: var(--muted); }
 .spotify-export-result summary { cursor: pointer; }
 .spotify-export-result ul { max-height: 120px; margin-top: 5px; overflow-y: auto; }
-.spotify-export-result li { padding: 2px 0; font-size: 10.5px; }
+.spotify-export-result li { padding: 2px 0; font-size: 11px; }
+.spotify-export b, .spotify-export summary { font-weight: 600; }
+/* 곡 화면에서 여는 팝업: 안쪽 상자 테두리 없이 */
+.modal-box .spotify-export { margin: 0 0 4px; padding: 0; border: 0; background: none; text-align: left; }
+.modal-box .spotify-covers img, .modal-box .spotify-covers em { border-color: var(--surface); }
+.modal-box .spotify-covers em { background: var(--raised); }
 .library-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; }
 .library-chip { border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font-size: 13px; }
 .library-chip[aria-pressed=true] { background: var(--amber); color: var(--on-amber); }
-.library .song > svg { flex: none; width: 18px; height: 18px; }
+/* 저장한 곡·내 드랍: 화면 전체가 함께 스크롤된다 */
+.library .page-head { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+.library .results { flex: none; overflow: visible; padding-bottom: 16px; }
+.library .songs li.active { background: rgb(30 215 96 / 0.1); }
+.library .songs li.active .song { color: var(--text); }
+.saved-remove { color: var(--amber); }
+.library .songs li.saved-empty { flex-direction: column; gap: 6px; padding: 36px 20px; text-align: center; }
+.saved-empty svg { width: 34px; height: 34px; margin-bottom: 4px; color: var(--muted); }
+.saved-empty b { font-size: 15px; font-weight: 600; }
+.saved-empty span { font-size: 12.5px; color: var(--muted); }
 .library .status { justify-content: center; padding: 22px; font-size: 13px; color: var(--muted); }
 .card-main .library-chip { margin-top: 10px; }
 .toast-action { margin-left: 12px; padding: 4px; text-decoration: underline; font-weight: 500; }
-.song-save-button { display: grid; place-items: center; width: 44px; height: 44px; margin-top: 12px; border: 1px solid rgb(var(--ink-rgb) / 0.2); border-radius: 50%; background: rgb(var(--ink-rgb) / 0.08); color: var(--text); transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease; }
-.song-save-button svg { width: 21px; height: 21px; }
-.song-save-button:hover { transform: translateY(-1px); background: rgb(var(--ink-rgb) / 0.15); }
-.song-save-button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
-button.song-save-button.is-saved { border-color: var(--amber); background: var(--amber); color: var(--on-amber); }
-:root[data-theme='light'] :is(.spotify-connected, .spotify-partial-link, .spotify-export-result a) { color: #0b6b30 !important; }
-.spotify-export b, .spotify-export summary { font-weight: 600; }
+/* 곡 화면: 제목 줄 오른쪽에 Spotify 버튼과 스크랩 버튼 */
+.spotify-button { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #1ed760; color: #06140a; }
+.spotify-button::after { content: ''; position: absolute; inset: -5px; } /* 보이는 크기보다 넓게 눌리게 */
+.spotify-button svg { width: 21px; height: 21px; }
+.card-title { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.card-title > div { flex: 1; min-width: 0; }
+.song-save-button { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; color: var(--text); }
+.song-save-button svg { width: 26px; height: 26px; }
+.song-save-button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 8px; }
+button.song-save-button.is-saved { color: var(--amber); }
 .spaces { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 12px 20px 0; pointer-events: auto; }
 .spaces button { flex: none; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: rgb(var(--panel-rgb) / 0.72); font-size: 12.5px; color: rgb(var(--ink-rgb) / 0.75); }
 .spaces button.on { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
@@ -302,17 +326,19 @@ button.song-save-button.is-saved { border-color: var(--amber); background: var(-
 
 .card { background: linear-gradient(color-mix(in srgb, var(--c) 50%, var(--bg)), var(--bg) 72%); }
 .card-main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px 28px; text-align: center; }
-.card-art { width: min(100%, 300px, 34dvh); aspect-ratio: 1; margin-bottom: 22px; }
+.card-art { width: min(100%, 320px, 38dvh); aspect-ratio: 1; margin-bottom: 22px; }
 .card-art img { width: 100%; height: 100%; border-radius: 20px; box-shadow: 0 20px 50px rgb(0 0 0 / 0.45); }
 .card-art.playing img { animation: breathe 1.8s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scale(1.025); box-shadow: 0 0 60px color-mix(in srgb, var(--c) 75%, transparent); } }
-.card h2 { font-size: 24px; font-weight: 600; line-height: 1.25; word-break: keep-all; }
+.card h2 { font-size: 22px; font-weight: 600; line-height: 1.25; word-break: keep-all; }
 .card-artist { margin-top: 4px; font-size: 15px; color: rgb(var(--ink-rgb) / 0.7); }
-.mood-tags { display: flex; gap: 6px; margin-top: 11px; }
-.mood-tags span { display: flex; align-items: center; gap: 5px; font-size: 12px; padding: 4px 10px; border-radius: 99px; background: color-mix(in srgb, var(--t) 28%, transparent); }
-blockquote { margin-top: 16px; }
-blockquote p { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
-blockquote small { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+/* 앨범 아래: 무드 배지와 남긴 사람·시간을 한 줄에, 그 아래 한줄평을 크게 */
+.card-meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.card-meta small { margin-left: 4px; font-size: 12px; color: var(--muted); }
+.mood-tag { display: flex; align-items: center; gap: 5px; font-size: 12px; padding: 4px 10px; border-radius: 99px; background: color-mix(in srgb, var(--t) 28%, transparent); }
+blockquote { margin-top: 14px; }
+blockquote p { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+blockquote .card-memo { font-size: 22px; font-weight: 600; line-height: 1.4; letter-spacing: -0.02em; word-break: keep-all; }
 .card-controls { flex: none; padding: 8px 24px max(16px, env(safe-area-inset-bottom)); }
 .transport { display: flex; justify-content: center; align-items: center; gap: 34px; margin: 6px 0 14px; }
 .play-big { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; background: var(--amber); color: var(--on-amber); }
@@ -324,6 +350,20 @@ blockquote small { display: block; margin-top: 4px; font-size: 12px; color: var(
 .card-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; font-size: 12px; color: rgb(var(--ink-rgb) / 0.72); }
 .card-links a:hover { color: var(--amber-text); }
 .courtesy { margin-top: 8px; text-align: center; font-size: 10.5px; color: var(--muted); }
+/* 낮은 화면에서도 곡 화면이 한눈에 들어오게 간격과 앨범 크기를 줄인다 */
+@media (max-height: 760px) {
+  .card-main { padding-block: 0; }
+  .card-art { width: min(100%, 300px, max(30dvh, 100dvh - 440px)); margin-bottom: 12px; } /* 화면이 높을수록 앨범을 크게 */
+  .card h2 { font-size: 20px; }
+  .card blockquote { margin-top: 8px; }
+  .card blockquote .card-memo { font-size: 18px; }
+  .card-controls { padding-top: 0; }
+  .card-title { margin-bottom: 6px; }
+  .song-save-button { height: 32px; }
+  .transport { margin: 2px 0 8px; }
+  .card-links { margin-top: 10px; }
+  .courtesy { margin-top: 4px; }
+}
 
 .compose { overflow: hidden; }
 .search { flex: none; display: flex; align-items: center; gap: 10px; margin: 6px 16px 10px; padding: 0 14px; height: 48px; border-radius: 14px; background: var(--raised); color: var(--muted); }

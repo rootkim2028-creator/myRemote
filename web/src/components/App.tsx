@@ -11,7 +11,7 @@ import type { MoodId, Song } from '@/lib/types';
 import type { Level } from '@/lib/zoom';
 import Avatar from './Avatar';
 import Compose from './Compose';
-import { OverviewIcon, PauseIcon, PlayIcon, PlusIcon, PrevIcon, TargetIcon } from './Icons';
+import { BookmarkIcon, OverviewIcon, PauseIcon, PlayIcon, PlusIcon, PrevIcon, TargetIcon } from './Icons';
 import FocusPlayer from './FocusPlayer';
 import LoginSheet from './LoginSheet';
 import MapView from './map/MapView';
@@ -21,6 +21,7 @@ import ProfilePage from './ProfilePage';
 import Progress from './Progress';
 import Sheet, { type Snap } from './Sheet';
 import SpotifyExportPanel from './SpotifyExportPanel';
+import SpotifySheet from './SpotifySheet';
 import SongCard from './SongCard';
 import SongList from './SongList';
 import WeatherSwitch from './WeatherSwitch';
@@ -35,6 +36,7 @@ const LOGIN_REASON = {
   library: '저장한 곡과 내 드랍은 로그인하고 볼 수 있어요.',
   react: '반응을 남기려면 로그인이 필요해요.',
   bookmark: '곡을 저장하려면 로그인이 필요해요.',
+  spotify: 'Spotify로 내보내려면 로그인이 필요해요.',
 };
 type LoginReason = keyof typeof LOGIN_REASON;
 
@@ -48,6 +50,7 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [loginReason, setLoginReason] = useState<LoginReason | null>(null);
   const [library, setLibrary] = useState<'saved' | 'mine' | null>(null);
+  const [spotifyOpen, setSpotifyOpen] = useState(false);
   const [mineMood, setMineMood] = useState<MoodId | null>(null);
   const mine = drops.filter(d => d.mine && (!mineMood || d.moods.includes(mineMood))).sort((a,b) => b.createdAt-a.createdAt);
   const [spaceId, setSpaceId] = useState(SPACES[0].id);
@@ -513,7 +516,7 @@ export default function App() {
             <button className="library-chip" aria-pressed={!mineMood} onClick={() => setMineMood(null)}>전체</button>
             {MOOD_IDS.map(id => <button key={id} className="library-chip" aria-pressed={id === mineMood} onClick={() => setMineMood(id)}>{MOODS[id].name}</button>)}
           </div>}
-          {library === 'saved' && bookmarks.length > 0 && <SpotifyExportPanel songs={bookmarks.map(({ song }) => song)} />}
+          {library === 'saved' && <SpotifyExportPanel songs={bookmarks.map(({ song }) => song)} />}
           <ul className="songs results">
             {library === 'mine' ? mine.map(d => {
               const song = songs.get(d.songId)!;
@@ -523,16 +526,20 @@ export default function App() {
             }) : bookmarks.map(({ song, place }) => {
               const id = 'saved:' + song.id;
               const playing = player.current === id && player.playing;
-              return <li key={song.id}>
+              return <li key={song.id} className={player.current === id ? 'active' : ''}>
                 <button className="song" aria-label={song.title + (playing ? ' 멈추기' : ' 미리듣기')} onClick={() => player.toggle(id, song.preview)}>
-                  {playing ? <PauseIcon /> : <PlayIcon />}
+                  <span className="song-art">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={song.artwork} alt="" loading="lazy" />
+                    {playing && <span className="bars"><i /><i /><i /></span>}
+                  </span>
                   <span className="song-text"><b>{song.title}</b><span>{song.artist} · {place}</span></span>
                 </button>
-                <button className="library-chip" onClick={() => { if (player.current === id) player.stop(); toggleBookmark(song, place); }} aria-label={song.title + ' 저장 해제'}>저장 해제</button>
+                <button type="button" className="icon-button saved-remove press" onClick={() => { if (player.current === id) player.stop(); toggleBookmark(song, place); }} aria-label={song.title + ' 저장 해제'} title="저장 해제"><BookmarkIcon filled /></button>
               </li>;
             })}
             {library === 'mine' && !mine.length && <li className="status">{mineMood ? '이 무드로 남긴 드랍이 없어요.' : '아직 남긴 드랍이 없어요.'}</li>}
-            {library === 'saved' && !bookmarks.length && <li className="status">곡 카드의 다운로드 아이콘을 누르면 여기에 모여요.</li>}
+            {library === 'saved' && !bookmarks.length && <li className="saved-empty"><BookmarkIcon /><b>아직 저장한 곡이 없어요</b><span>곡 화면의 스크랩 아이콘을 누르면 여기에 모여요.</span></li>}
           </ul>
         </section>
       )}
@@ -543,6 +550,7 @@ export default function App() {
           onDelete={deleteCardDrop}
           bookmarked={member && bookmarks.some(b => b.song.id === card.songId)}
           onBookmark={() => requireLogin('bookmark', () => toggleBookmark(songs.get(card.songId)!, placeName(card.spaceId)))}
+          onSpotify={() => requireLogin('spotify', () => setSpotifyOpen(true))}
           onRetry={() => retryReview(card.id)}
           song={songs.get(card.songId)!}
           place={`${placeName(card.spaceId)} · ${spaces.find(s => s.space.id === card.spaceId)!.mood.badge}`}
@@ -575,6 +583,7 @@ export default function App() {
           </div>
         </div>
       )}
+      {spotifyOpen && <SpotifySheet songs={bookmarks.map(({ song }) => song)} onClose={() => setSpotifyOpen(false)} />}
       {loginReason && auth.status === 'out' && <LoginSheet auth={auth} reason={LOGIN_REASON[loginReason]} onClose={() => setLoginReason(null)} />}
       {toast && <div className="toast" role="status">{toast.message}
         {toast.dropId && <button className="toast-action" onClick={() => openCard(toast.dropId!)}>내 드랍 보기</button>}
