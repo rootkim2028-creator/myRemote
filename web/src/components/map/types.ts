@@ -1,4 +1,5 @@
 import type { SpaceMood } from '@/lib/mood';
+import type { Pick } from '@/lib/picks';
 import type { Drop, Song, Space } from '@/lib/types';
 import type { Level } from '@/lib/zoom';
 
@@ -15,7 +16,7 @@ export interface Camera {
 }
 
 export interface MapViewProps {
-  spaces: { space: Space; mood: SpaceMood; count: number; representativeArtwork?: string }[];
+  spaces: { space: Space; mood: SpaceMood; count: number; picks: Pick[] }[];
   /** 멀리서 보여줄 동 단위 색 */
   dongs: { name: string; ring: [number, number][]; mood: SpaceMood }[];
   spaceId: string;

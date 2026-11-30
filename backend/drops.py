@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 import itunes
 import memo_review
+import picks
 import song_table
 from library import SONG_ID
 from memo_rules import MEMO_LIMIT, check_memo, has_direct_crisis_expression, memo_units
@@ -25,6 +26,8 @@ DROP_ID = r"^u-[0-9a-f]{32}$"
 MOODS = {"dawn", "dream", "energy", "excite", "calm", "lonely", "comfort", "focus"}
 RECENT = 500  # 지도에 보낼 최근 드랍 수
 MINE = 200
+PAGE = 1000  # Supabase가 한 번에 돌려주는 최대 줄 수
+MAX_PAGES = 20
 WINDOW = timedelta(minutes=10)
 MAX_IN_WINDOW = 10  # 한 사람이 10분에 남길 수 있는 드랍 (시작값)
 MAX_SAME_MEMO = 3  # 같은 문구를 10분 안에 3번째 남기면 막는다 (운영 기준)
@@ -83,7 +86,28 @@ def _public(row: dict, viewer: str | None) -> dict:
     }
 
 
-@router.get("", summary="최근 드랍과 반응 수")
+async def _counts(except_user: str | None) -> dict:
+    return _checked(await call("POST", "/rest/v1/rpc/reaction_counts", json={"except_user": except_user})).json()
+
+
+async def _picks(everyone: dict | None) -> dict:
+    """앨범 카드에 돌아가며 보일 곡. everyone이 없으면 반응 수를 새로 읽는다."""
+    now = datetime.now(timezone.utc)
+    since = min(start for start, _ in picks.periods(now).values()).isoformat()
+    rows: list[dict] = []
+    for page in range(MAX_PAGES):
+        part = _checked(await call("GET", "/rest/v1/drops", params={
+            "select": "id,space_id,song,created_at", "created_at": f"gte.{since}",
+            "order": "created_at.desc", "limit": str(PAGE), "offset": str(page * PAGE)})).json()
+        rows += part
+        if len(part) < PAGE:
+            break
+    if not rows:
+        return {}
+    return picks.top_songs(rows, everyone if everyone is not None else await _counts(None), now)
+
+
+@router.get("", summary="최근 드랍, 반응 수, 앨범 카드의 픽")
 async def feed(user: dict | None = Depends(optional_user)):
     viewer = user["id"] if user else None
     rows = await _rows(order="created_at.desc", limit=str(RECENT))
@@ -91,8 +115,9 @@ async def feed(user: dict | None = Depends(optional_user)):
         mine = await _rows(user_id=f"eq.{viewer}", order="created_at.desc", limit=str(MINE))
         seen = {row["id"] for row in rows}
         rows += [row for row in mine if row["id"] not in seen]
-    counts = _checked(await call("POST", "/rest/v1/rpc/reaction_counts", json={"except_user": viewer})).json()
-    return {"drops": [_public(row, viewer) for row in rows], "reactions": counts}
+    counts = await _counts(viewer)
+    return {"drops": [_public(row, viewer) for row in rows], "reactions": counts,
+            "picks": await _picks(None if viewer else counts)}
 
 
 async def _find_song(song_id: str) -> dict:

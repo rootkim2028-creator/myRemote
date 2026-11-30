@@ -164,9 +164,10 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
         <Layer id="pin-label" type="symbol" layout={{ visibility: near ? 'none' : 'visible', 'text-field': ['get', 'label'], 'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'], 'text-size': 12, 'text-line-height': 1.25, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1, 'text-justify': 'auto', 'text-padding': 4, 'symbol-sort-key': ['get', 'order'] }} paint={{ 'text-color': light ? '#17181d' : '#ffffff', 'text-halo-color': light ? '#ffffff' : '#0e0f13', 'text-halo-width': 2, 'text-emissive-strength': 1 }} />
       </Source>
 
-      {level === 'mood' && spaces.map(({ space: s, mood, count, representativeArtwork }) => (
-        <Marker key={s.id} longitude={s.center[0]} latitude={s.center[1]}>
-          <MoodSpot space={s} mood={mood} count={count} representativeArtwork={representativeArtwork} onEnter={() => onGo(s.id, 'inside')} />
+      {level === 'mood' && spaces.map(({ space: s, mood, count, picks }) => (
+        // 지금 보는 공간의 카드가 이웃 공간의 작은 카드 위에 놓인다
+        <Marker key={s.id} longitude={s.center[0]} latitude={s.center[1]} style={{ zIndex: s.id === spaceId ? 2 : 1 }}>
+          <MoodSpot space={s} mood={mood} count={count} picks={picks} focused={s.id === spaceId} onEnter={() => onGo(s.id, 'inside')} />
         </Marker>
       ))}
 

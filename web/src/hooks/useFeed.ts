@@ -3,12 +3,14 @@
 // 모두가 함께 보는 드랍과 다른 사람의 반응 수 (파이썬 /api/drops).
 // 로그인 설정이나 DB 표가 없으면 shared=false이고, 드랍은 예전처럼 브라우저에 저장한다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ServerPicks } from '@/lib/picks';
 import { supabase } from '@/lib/supabase';
 import type { Drop, MoodId, Song } from '@/lib/types';
 import { accountApi, type AuthStatus } from './useAuth';
 
 const REFRESH_MS = 30_000;
 const NO_COUNTS: Record<string, number[]> = {}; // 화면을 그릴 때마다 새 값이 되지 않게
+const NO_PICKS: Record<string, ServerPicks> = {};
 
 type ServerDrop = Omit<Drop, 'songId' | 'reactions' | 'memoReview'> & { song: Song; memoReview: Drop['memoReview'] | null };
 type SharedDrop = Drop & { song: Song };
@@ -19,6 +21,8 @@ interface Loaded {
   drops: SharedDrop[];
   /** 드랍 ID → 이모지별 다른 사람의 반응 수 */
   counts: Record<string, number[]>;
+  /** 공간 ID → 앨범 카드의 실제 픽 */
+  picks: Record<string, ServerPicks>;
 }
 
 const MESSAGES: Record<string, string> = {
@@ -48,10 +52,10 @@ export function useFeed(status: AuthStatus, userId: string | null, notify: (mess
   useEffect(() => {
     if (!enabled || waiting) return;
     let alive = true;
-    accountApi<{ drops: ServerDrop[]; reactions: Record<string, number[]> }>('/api/drops')
-      .then(({ drops, reactions }) => {
+    accountApi<{ drops: ServerDrop[]; reactions: Record<string, number[]>; picks?: Record<string, ServerPicks> }>('/api/drops')
+      .then(({ drops, reactions, picks }) => {
         if (!alive) return;
-        setLoaded({ userId, drops: drops.map(fromServer), counts: reactions });
+        setLoaded({ userId, drops: drops.map(fromServer), counts: reactions, picks: picks ?? NO_PICKS });
         setUnready(false);
         setFailed(false);
         // 서버 목록에 들어온 것은 따로 들고 있지 않는다
@@ -91,6 +95,7 @@ export function useFeed(status: AuthStatus, userId: string | null, notify: (mess
   const songs = useMemo(() => drops.map((d) => d.song), [drops]);
   const counts = loaded && loaded.userId === userId ? loaded.counts : NO_COUNTS;
   const ready = !shared || failed || loaded?.userId === userId;
+  const picks = (shared && loaded?.picks) || NO_PICKS;
 
   /** 화면에 바로 보이게 하고 서버에 올린다 */
   const add = (spaceId: string, song: Song, moods: MoodId[], memo: string, nick: string): Drop => {
@@ -131,5 +136,5 @@ export function useFeed(status: AuthStatus, userId: string | null, notify: (mess
       .catch(() => notify('다시 확인하지 못했어요.'));
   };
 
-  return { shared, ready, drops, songs, counts, add, remove, retryReview };
+  return { shared, ready, drops, songs, counts, picks, add, remove, retryReview };
 }
