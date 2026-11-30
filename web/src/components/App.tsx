@@ -27,7 +27,7 @@ const subscribeResize = (callback: () => void) => {
 };
 
 export default function App() {
-  const { drops, songs, myReactions, addDrop, react, reset } = useDrops();
+  const { drops, songs, myReactions, addDrop, react, reset, retryReview } = useDrops();
   const [spaceId, setSpaceId] = useState(SPACES[0].id);
   const [randomRepresentativeIds, setRandomRepresentativeIds] = useState<Record<string, string>>({});
   const [snap, setSnap] = useState<Snap>('half');
@@ -325,6 +325,7 @@ export default function App() {
       {card && (
         <SongCard
           drop={card}
+          onRetry={() => retryReview(card.id)}
           song={songs.get(card.songId)!}
           place={`${SPACES.find((s) => s.id === card.spaceId)!.name} · ${mood.badge}`}
           now={now}

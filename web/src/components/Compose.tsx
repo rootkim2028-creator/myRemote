@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import type { Player } from '@/hooks/usePlayer';
 import { MOOD_IDS, MOODS } from '@/lib/moods';
 import type { MoodId, Song } from '@/lib/types';
+import { hasDirectCrisisExpression, memoRevisionHint } from '@/lib/memoPolicy';
 import { CloseIcon, PauseIcon, PlayIcon, PrevIcon, SearchIcon } from './Icons';
 
 interface Props {
@@ -27,6 +28,7 @@ export default function Compose({ place, songs, player, onSubmit, onClose }: Pro
   const [memo, setMemo] = useState('');
   const [moods, setMoods] = useState<MoodId[]>([]);
   const term = query.trim();
+  const blockedMemo = hasDirectCrisisExpression(memo);
 
   // 앱에 담긴 곡은 바로 보여주고, 입력이 멈추면 iTunes에서도 검색한다
   useEffect(() => {
@@ -105,7 +107,7 @@ export default function Compose({ place, songs, player, onSubmit, onClose }: Pro
           <p className="courtesy">previews provided courtesy of iTunes</p>
         </>
       ) : (
-        <form className="compose-form" onSubmit={(e) => { e.preventDefault(); if (moods.length) onSubmit(picked, moods, memo.trim()); }}>
+        <form className="compose-form" onSubmit={(e) => { e.preventDefault(); if (moods.length && !blockedMemo) onSubmit(picked, moods, memo.trim()); }}>
           <div className="picked">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={picked.artwork} alt="" />
@@ -113,6 +115,7 @@ export default function Compose({ place, songs, player, onSubmit, onClose }: Pro
             <span>{picked.artist}</span>
           </div>
           <input className="memo" maxLength={20} value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="한 줄 메모 (선택, 20자)" aria-label="한 줄 메모" />
+          <small role="status">{blockedMemo ? memoRevisionHint : '한줄평을 남기면 OpenAI가 곡·장소 정보와 함께 운영 원칙 위반 여부를 확인합니다.'}</small>
           <fieldset>
             {/* AI 연결 전 임시 입력. 실제 서비스에서는 AI가 무드를 정한다 */}
             <legend>무드 1~2개 (AI 연결 전까지 직접 선택)</legend>
@@ -125,7 +128,7 @@ export default function Compose({ place, songs, player, onSubmit, onClose }: Pro
               ))}
             </div>
           </fieldset>
-          <button type="submit" className="primary" disabled={!moods.length}>드랍하기</button>
+          <button type="submit" className="primary" disabled={!moods.length || blockedMemo}>드랍하기</button>
         </form>
       )}
     </div>

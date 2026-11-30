@@ -7,6 +7,7 @@ import Progress from './Progress';
 
 interface Props {
   drop: Drop;
+  onRetry: () => void;
   song: Song;
   place: string;
   now: number;
@@ -24,7 +25,7 @@ const ago = (from: number, now: number) => {
   return hours < 1 ? '방금' : `${hours}시간 전`;
 };
 
-export default function SongCard({ drop, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
+export default function SongCard({ drop, onRetry, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
   const active = player.current === drop.id;
   const playing = active && player.playing;
   const query = encodeURIComponent(`${song.artist} ${song.title}`);
@@ -50,6 +51,10 @@ export default function SongCard({ drop, song, place, now, myReaction, player, o
         </div>
         <blockquote>
           {drop.memo && <p>“{drop.memo}”</p>}
+          {drop.memoReview?.status === 'pending' && <p role="status">한줄평 확인 중…</p>}
+          {drop.memoReview?.status === 'hidden' && <p>운영 원칙에 따라 가려진 한줄평입니다.</p>}
+          {drop.memoReview?.status === 'unavailable' && <p>한줄평 확인이 지연됐어요. {drop.mine && <button type="button" onClick={onRetry}>다시 확인</button>}</p>}
+          {drop.mine && drop.memoReview?.crisis && <p>지금 힘들다면 믿을 수 있는 사람에게 연락해 보세요. 곁에서 함께할 사람에게 도움을 요청할 수 있어요.</p>}
           <small>{drop.nick} · {ago(drop.createdAt, now)}</small>
         </blockquote>
       </div>

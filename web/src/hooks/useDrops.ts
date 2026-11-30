@@ -2,10 +2,11 @@
 
 // 드랍 저장소. 지금은 이 브라우저(localStorage)에만 저장한다.
 // Supabase를 붙일 때 이 훅의 내부만 바꾸고 반환 모양은 유지한다.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { seedDrops } from '@/data/seed';
 import songData from '@/data/songs.json';
 import type { Drop, MoodId, Song } from '@/lib/types';
+import { hasDirectCrisisExpression } from '@/lib/memoPolicy';
 
 const KEY = 'dropin:v1';
 
@@ -19,7 +20,11 @@ const EMPTY: Saved = { drops: [], songs: [], reactions: {} };
 
 function load(): Saved {
   try {
-    return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const saved: Saved = { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    saved.drops = saved.drops.map(drop => hasDirectCrisisExpression(drop.memo)
+      ? { ...drop, memo: '', memoReview: { status: 'hidden', code: null, crisis: true } }
+      : drop);
+    return saved;
   } catch {
     return EMPTY;
   }
@@ -44,9 +49,46 @@ export function useDrops() {
   );
   const drops = useMemo(() => [...seeds, ...saved.drops], [seeds, saved.drops]);
 
+  const activeReviews = useRef(new Set<string>());
+  useEffect(() => {
+    for (const drop of saved.drops) {
+      const draft = drop.memoReview?.draft;
+      if (drop.memoReview?.status !== 'pending' || !draft || activeReviews.current.has(drop.id)) continue;
+      const song = songs.get(drop.songId);
+      if (!song) continue;
+      activeReviews.current.add(drop.id);
+      async function review() {
+        let result: NonNullable<Drop['memoReview']> = { status: 'unavailable', draft };
+        try {
+          const res = await fetch('/api/memo-review', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ spaceId: drop.spaceId, title: song!.title, artist: song!.artist, memo: draft }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (['hidden', 'visible', 'review'].includes(data.status)) {
+              result = { status: data.status, code: data.code, crisis: data.crisis };
+            }
+          }
+        } finally {
+          const publish = result.status === 'visible' || result.status === 'review';
+          setSaved(s => ({ ...s, drops: s.drops.map(d => d.id === drop.id
+            ? { ...d, memo: publish ? draft! : '', memoReview: result } : d) }));
+          activeReviews.current.delete(drop.id);
+        }
+      }
+      void review().catch(() => {});
+    }
+  }, [saved.drops, songs]);
+
+  const retryReview = (id: string) => setSaved(s => ({ ...s, drops: s.drops.map(d =>
+    d.id === id && d.memoReview?.status === 'unavailable'
+      ? { ...d, memoReview: { ...d.memoReview, status: 'pending' } } : d) }));
+
   const addDrop = useCallback((spaceId: string, song: Song, moods: MoodId[], memo: string) => {
     const drop: Drop = {
-      id: `me-${Date.now()}`, spaceId, songId: song.id, nick: '나', moods, memo,
+      id: `me-${crypto.randomUUID()}`, spaceId, songId: song.id, nick: '나', moods, memo: '',
+      memoReview: memo ? { status: 'pending', draft: memo } : undefined,
       createdAt: Date.now(), reactions: [0, 0, 0, 0], mine: true,
     };
     setSaved((s) => ({
@@ -69,5 +111,5 @@ export function useDrops() {
 
   const reset = useCallback(() => setSaved(EMPTY), []);
 
-  return { drops, songs, myReactions: saved.reactions, addDrop, react, reset };
+  return { drops, songs, myReactions: saved.reactions, addDrop, react, reset, retryReview };
 }
