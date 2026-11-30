@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { Player } from '@/hooks/usePlayer';
 import { checkMemo, clipMemo, MEMO_LIMIT, memoUnits } from '@/lib/memo';
 import { MOOD_IDS, MOODS } from '@/lib/moods';
@@ -26,6 +26,7 @@ interface Result {
 
 export default function Compose({ place, songs, myMemos, player, onSubmit, onClose }: Props) {
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [result, setResult] = useState<Result>({ term: '', songs: [] });
   const [picked, setPicked] = useState<Song | null>(null);
   const [memo, setMemo] = useState('');
@@ -34,6 +35,8 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
   const [openedAt] = useState(() => Date.now());
   const issue = checkMemo(memo, myMemos, openedAt);
   const blockedMemo = hasDirectCrisisExpression(memo);
+
+  useEffect(() => setActiveIndex(-1), [term]);
 
   // 앱에 담긴 곡은 바로 보여주고, 입력이 멈추면 iTunes에서도 검색한다
   useEffect(() => {
@@ -57,19 +60,53 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
     };
   }, [term]);
 
-  const needle = term.toLowerCase();
+  const needle = term.normalize('NFKC').toLocaleLowerCase();
+  const score = (song: Song) => {
+    const title = song.title.normalize('NFKC').toLocaleLowerCase();
+    const artist = song.artist.normalize('NFKC').toLocaleLowerCase();
+    const titleUs = song.titleUs.normalize('NFKC').toLocaleLowerCase();
+    const artistUs = song.artistUs.normalize('NFKC').toLocaleLowerCase();
+    if (title === needle || titleUs === needle) return 0;
+    if (title.startsWith(needle) || titleUs.startsWith(needle)) return 1;
+    if (artist.startsWith(needle) || artistUs.startsWith(needle)) return 2;
+    return 3;
+  };
   const local = songs
-    .filter((s) => !needle || `${s.title} ${s.artist} ${s.titleUs} ${s.artistUs}`.toLowerCase().includes(needle))
+    .filter((s) => !needle || `${s.title} ${s.artist} ${s.titleUs} ${s.artistUs}`.normalize('NFKC').toLocaleLowerCase().includes(needle))
+    .sort((a, b) => score(a) - score(b))
     .slice(0, needle ? 5 : 30);
   const current = result.term === term ? result : null;
   const remote = current?.songs.filter((s) => !local.some((l) => l.id === s.id)) ?? [];
-  const status = term.length < 2 ? ''
+  const suggestions = [...local, ...remote];
+  const activeSong = activeIndex >= 0 ? suggestions[activeIndex] : undefined;
+  const status = term.length < 2 ? (term.length === 1 && !suggestions.length ? '한 글자 더 입력하면 곡을 검색할 수 있어요.' : '')
     : !current ? '찾는 중…'
     : current.error ?? (!remote.length && !local.length ? '결과가 없어요.' : '');
 
   function pick(song: Song) {
     player.stop();
     setPicked(song);
+  }
+
+  function handleSearchKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setQuery('');
+      setActiveIndex(-1);
+      return;
+    }
+    if (!suggestions.length) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveIndex((index) => (index + 1) % suggestions.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex((index) => (index <= 0 ? suggestions.length - 1 : index - 1));
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      pick(suggestions[activeIndex < 0 ? 0 : activeIndex]);
+    }
   }
 
   return (
@@ -86,15 +123,19 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
         <>
           <label className="search">
             <SearchIcon />
-            <input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="곡명이나 가수" aria-label="곡 검색" />
+            <input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={handleSearchKeyDown}
+              placeholder="곡명이나 가수" aria-label="곡 검색" role="combobox" aria-autocomplete="list"
+              aria-haspopup="listbox" aria-expanded={Boolean(suggestions.length)} aria-controls="song-search-results"
+              aria-activedescendant={activeSong ? `song-option-${activeSong.id}` : undefined} />
           </label>
-          <ul className="songs results">
-            {[...local, ...remote].map((song) => {
+          <ul className="songs results" id="song-search-results" role="listbox" aria-label="곡 검색 결과">
+            {suggestions.map((song, index) => {
               const id = `preview:${song.id}`;
               const playing = player.current === id && player.playing;
               return (
-                <li key={song.id}>
-                  <button type="button" className="song" onClick={() => pick(song)}>
+                <li key={song.id} role="presentation" className={activeIndex === index ? 'active' : ''}>
+                  <button type="button" id={`song-option-${song.id}`} role="option" aria-selected={activeIndex === index}
+                    className="song" onMouseEnter={() => setActiveIndex(index)} onClick={() => pick(song)}>
                     <span className="song-art">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={song.artwork} alt="" loading="lazy" />
@@ -107,8 +148,9 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
                 </li>
               );
             })}
-            {status && <li className="status" role="status">{status}</li>}
           </ul>
+          {status && <p className="search-status" role="status">{status}</p>}
+          {suggestions.length > 0 && term && <p className="search-hint" aria-hidden="true">↑↓ 이동 · Enter 선택 · Esc 지우기</p>}
           <p className="courtesy">previews provided courtesy of iTunes</p>
         </>
       ) : (
