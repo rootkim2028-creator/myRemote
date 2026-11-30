@@ -5,6 +5,7 @@ import path from "node:path";
 const backend = process.env.BACKEND_URL?.replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1"],
   outputFileTracingRoot: path.resolve(process.cwd(), '..'),
   outputFileTracingIncludes: { '/api/memo-review': ['../dropin_memo_policy.md'] },
   agentRules: false, // next dev가 AI 안내 파일(AGENTS.md)을 자동으로 만들지 않게 함

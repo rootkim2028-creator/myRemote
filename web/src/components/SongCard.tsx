@@ -3,7 +3,7 @@ import type { Player } from '@/hooks/usePlayer';
 import { crisisHelp } from '@/lib/memoPolicy';
 import { EMOJI, MOODS, NEUTRAL_COLOR } from '@/lib/moods';
 import type { Drop, Song } from '@/lib/types';
-import { DownIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon } from './Icons';
+import { DownloadIcon, DownIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon } from './Icons';
 import Progress from './Progress';
 
 interface Props {
@@ -54,7 +54,7 @@ export default function SongCard({ drop, onRetry, onDelete, myName, bookmarked, 
         </div>
         <h2>{song.title}</h2>
         <p className="card-artist">{song.artist}</p>
-        <button type="button" className="library-chip" aria-pressed={bookmarked} onClick={onBookmark}>{bookmarked ? '저장됨' : '곡 저장'}</button>
+        <button type="button" className={`song-save-button ${bookmarked ? 'is-saved' : ''}`} aria-label={bookmarked ? '저장한 곡에서 제거' : '내 곡 목록에 저장'} aria-pressed={bookmarked} title={bookmarked ? '저장한 곡에서 제거' : '내 곡 목록에 저장'} onClick={onBookmark}><DownloadIcon /></button>
         <div className="mood-tags">
           {drop.moods.map((m) => <span key={m} style={{ '--t': MOODS[m].color } as CSSProperties}>{MOODS[m].name}</span>)}
         </div>

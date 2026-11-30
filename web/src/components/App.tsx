@@ -20,6 +20,7 @@ import ProfileForm from './ProfileForm';
 import ProfilePage from './ProfilePage';
 import Progress from './Progress';
 import Sheet, { type Snap } from './Sheet';
+import SpotifyExportPanel from './SpotifyExportPanel';
 import SongCard from './SongCard';
 import SongList from './SongList';
 import WeatherSwitch from './WeatherSwitch';
@@ -73,6 +74,20 @@ export default function App() {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), dropId ? 8000 : 3500);
   }, []);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const spotifyResult = url.searchParams.get('spotify');
+    if (!spotifyResult) return;
+    if (spotifyResult === 'connected') {
+      setProfileOpen(true);
+      setLibrary('saved');
+      notify('Spotify 계정이 연결됐어요. 저장 곡을 내보낼 수 있어요.');
+    } else if (spotifyResult === 'setup') notify('Spotify 앱 설정이 필요해요. web/.env.local을 확인해주세요.');
+    else if (spotifyResult === 'cancelled') notify('Spotify 연결을 취소했어요.');
+    else notify('Spotify 연결에 실패했어요. 설정을 확인하고 다시 시도해주세요.');
+    url.searchParams.delete('spotify');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [notify]);
   const fail = useCallback((message: string) => {
     setQueue(null);
     setFocus(null);
@@ -498,6 +513,7 @@ export default function App() {
             <button className="library-chip" aria-pressed={!mineMood} onClick={() => setMineMood(null)}>전체</button>
             {MOOD_IDS.map(id => <button key={id} className="library-chip" aria-pressed={id === mineMood} onClick={() => setMineMood(id)}>{MOODS[id].name}</button>)}
           </div>}
+          {library === 'saved' && bookmarks.length > 0 && <SpotifyExportPanel songs={bookmarks.map(({ song }) => song)} />}
           <ul className="songs results">
             {library === 'mine' ? mine.map(d => {
               const song = songs.get(d.songId)!;
@@ -516,7 +532,7 @@ export default function App() {
               </li>;
             })}
             {library === 'mine' && !mine.length && <li className="status">{mineMood ? '이 무드로 남긴 드랍이 없어요.' : '아직 남긴 드랍이 없어요.'}</li>}
-            {library === 'saved' && !bookmarks.length && <li className="status">곡 카드에서 ‘곡 저장’을 누르면 여기에 모여요.</li>}
+            {library === 'saved' && !bookmarks.length && <li className="status">곡 카드의 다운로드 아이콘을 누르면 여기에 모여요.</li>}
           </ul>
         </section>
       )}
