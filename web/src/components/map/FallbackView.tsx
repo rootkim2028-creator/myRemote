@@ -22,7 +22,7 @@ export default function FallbackView({ spaces, spaceId, level, insets, drops, so
             })}
           </div>
         ) : (
-          <MoodSpot space={here.space} mood={here.mood} count={here.count} onEnter={() => onGo(spaceId, 'inside')} />
+          <MoodSpot space={here.space} mood={here.mood} count={here.count} representativeArtwork={here.representativeArtwork} onEnter={() => onGo(spaceId, 'inside')} />
         )}
       </div>
       <p className="fallback-notice" style={{ bottom: inset.bottom - 8 }}>{notice}</p>

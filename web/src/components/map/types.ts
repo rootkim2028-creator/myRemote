@@ -15,7 +15,7 @@ export interface Camera {
 }
 
 export interface MapViewProps {
-  spaces: { space: Space; mood: SpaceMood; count: number }[];
+  spaces: { space: Space; mood: SpaceMood; count: number; representativeArtwork?: string }[];
   /** 멀리서 보여줄 동 단위 색 */
   dongs: { name: string; ring: [number, number][]; mood: SpaceMood }[];
   spaceId: string;

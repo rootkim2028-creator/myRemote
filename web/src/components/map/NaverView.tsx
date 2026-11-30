@@ -225,9 +225,9 @@ export default function NaverView(props: MapViewProps & { clientId: string; onFa
           </button>
         </Pin>
       ))}
-      {map && level === 'mood' && spaces.map(({ space: s, mood, count }) => (
+      {map && level === 'mood' && spaces.map(({ space: s, mood, count, representativeArtwork }) => (
         <Pin key={`mood-${s.id}`} map={map} position={s.center} onPress={markPressed}>
-          <MoodSpot space={s} mood={mood} count={count} onEnter={() => onGo(s.id, 'inside')} />
+          <MoodSpot space={s} mood={mood} count={count} representativeArtwork={representativeArtwork} onEnter={() => onGo(s.id, 'inside')} />
         </Pin>
       ))}
       {map && level === 'inside' && drops.map((drop, index) => {

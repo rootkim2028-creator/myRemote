@@ -6,11 +6,12 @@ interface Props {
   space: Space;
   mood: SpaceMood;
   count: number;
+  representativeArtwork?: string;
   onEnter: () => void;
 }
 
-/** 기본 확대에서 공간 위에 뜨는 표시. 앨범 대신 무드 색만 보여주고, 누르면 안으로 들어간다. */
-export default function MoodSpot({ space, mood, count, onEnter }: Props) {
+/** 기본 확대에서 공간 대표 앨범을 보여주며, 누르면 공간 안으로 들어간다. */
+export default function MoodSpot({ space, mood, count, representativeArtwork, onEnter }: Props) {
   return (
     <button
       type="button"
@@ -21,7 +22,24 @@ export default function MoodSpot({ space, mood, count, onEnter }: Props) {
         onEnter();
       }}
     >
-      <span className="orb"><i /><i /></span>
+      <span className={`orb ${representativeArtwork ? 'has-artwork' : ''}`}>
+        {representativeArtwork ? (
+          <>
+            <span className="space-album space-album-back" aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={representativeArtwork} alt="" />
+            </span>
+            <span className="space-album space-album-middle" aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={representativeArtwork} alt="" />
+            </span>
+            <span className="space-album space-album-front">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={representativeArtwork} alt="" />
+            </span>
+          </>
+        ) : <><i /><i /></>}
+      </span>
       <span className="mood-spot-label">
         <b>{space.name}</b>
         <span>{count ? `${count}곡 들어보기` : '첫 곡을 기다려요'}</span>

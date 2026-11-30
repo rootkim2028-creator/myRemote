@@ -29,6 +29,7 @@ const subscribeResize = (callback: () => void) => {
 export default function App() {
   const { drops, songs, myReactions, addDrop, react, reset } = useDrops();
   const [spaceId, setSpaceId] = useState(SPACES[0].id);
+  const [randomRepresentativeIds, setRandomRepresentativeIds] = useState<Record<string, string>>({});
   const [snap, setSnap] = useState<Snap>('half');
   const [level, setLevel] = useState<Level>('mood'); // 지도 확대 단계
   const [camera, setCamera] = useState<Camera>({ spaceId: SPACES[0].id, level: 'mood', nonce: 0 });
@@ -71,12 +72,46 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    setRandomRepresentativeIds((current) => {
+      const next = { ...current };
+      let changed = false;
+      for (const space of SPACES) {
+        const active = drops.filter((drop) => drop.spaceId === space.id && now - drop.createdAt < 86_400_000);
+        const hasConfigured = Boolean(space.representativeSongId && active.some((drop) => drop.songId === space.representativeSongId));
+        if (hasConfigured) {
+          if (next[space.id]) { delete next[space.id]; changed = true; }
+          continue;
+        }
+        if (!active.length) {
+          if (next[space.id]) { delete next[space.id]; changed = true; }
+          continue;
+        }
+        if (!active.some((drop) => drop.songId === current[space.id])) {
+          next[space.id] = active[Math.floor(Math.random() * active.length)].songId;
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [drops, now]);
+
   const spaces = useMemo(() => SPACES.map((space) => {
     const history = drops.filter((d) => d.spaceId === space.id);
     const list = history.filter((d) => now - d.createdAt < WINDOW_MS);
-    // 뱃지 유지 규칙에는 24시간이 지난 곡도 필요해 전체 기록을 넘긴다
-    return { space, mood: computeMood(history, now), count: list.length, drops: list.sort((a, b) => a.createdAt - b.createdAt) };
-  }), [drops, now]);
+    const representativeId = list.some((drop) => drop.songId === space.representativeSongId)
+      ? space.representativeSongId
+      : randomRepresentativeIds[space.id];
+    const representativeDrop = list.find((drop) => drop.songId === representativeId);
+    return {
+      space,
+      // 뱃지 유지 규칙에는 24시간이 지난 곡도 필요해 전체 기록을 넘긴다
+      mood: computeMood(history, now),
+      count: list.length,
+      drops: list.sort((a, b) => a.createdAt - b.createdAt),
+      representativeArtwork: representativeDrop ? songs.get(representativeDrop.songId)?.artwork : undefined,
+    };
+  }), [drops, now, randomRepresentativeIds, songs]);
   // 동 단위 무드: 그 동에 있는 공간들의 곡을 합쳐서 계산
   const dongs = useMemo(() => DONGS.map((dong) => ({
     ...dong,
