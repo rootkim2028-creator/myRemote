@@ -12,3 +12,5 @@ export const OverviewIcon = () => <svg {...base} {...line}><path d="m3 7 6-3 6 3
 export const TargetIcon = () => <svg {...base} {...line}><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>;
 export const ExpandIcon = () => <svg {...base} {...line} strokeWidth={2.4}><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" /></svg>;
 export const SearchIcon = () => <svg {...base} {...line}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
+export const PersonIcon = () => <svg {...base} {...line}><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-3.6 4.4-5 8-5s6.500 1.4 8 5" /></svg>;
+export const CameraIcon = () => <svg {...base} {...line}><path d="M3 8a2 2 0 0 1 2-2h2.5L9 4h6l1.5 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /><circle cx="12" cy="12.5" r="3.5" /></svg>;

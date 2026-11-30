@@ -5,19 +5,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Layer, Marker, Source, type MapRef } from 'react-map-gl/mapbox';
 import { BOUNDARY_ATTRIBUTION, SPACES } from '@/data/spaces';
 import { offset, pointInRing, spotsInBoundary } from '@/lib/geo';
+import { useTheme } from '@/lib/theme';
 import { insideWidth, levelForWidth, metersPerPixel, VIEW, zoomForWidth } from '@/lib/zoom';
 import Balloon from './Balloon';
 import MoodSpot from './MoodSpot';
-import { dropinStyle } from './style';
+import { dropinLightStyle, dropinStyle } from './style';
 import type { MapViewProps } from './types';
 
-const STYLE = process.env.NEXT_PUBLIC_MAPBOX_STYLE || dropinStyle;
+const CUSTOM_STYLE = process.env.NEXT_PUBLIC_MAPBOX_STYLE;
 const LAT = 37.55; // 확대 단계 계산의 기준 위도 (서울)
 const BALLOON_HEIGHT = 52;
 const METERS_PER_DEGREE = 111_320;
 const LNG_SCALE = Math.cos((LAT * Math.PI) / 180);
 // 우리 스타일에서는 색칠을 지명 아래에 깐다 (Studio 스타일에는 이 층이 없을 수 있음)
-const BELOW_LABELS = STYLE === dropinStyle ? 'road-label' : undefined;
+const BELOW_LABELS = CUSTOM_STYLE ? undefined : 'road-label';
 
 const shapes = <T,>(items: T[], ring: (item: T) => [number, number][], properties: (item: T) => Record<string, unknown>) => ({
   type: 'FeatureCollection' as const,
@@ -43,6 +44,7 @@ function overview() {
 export default function MapboxView(props: MapViewProps & { token: string; onFail: () => void }) {
   const { spaces, dongs, spaceId, level, camera, insets, size, drops, songs, playingId, freshId, awayId, onTap, onBlank, onGo, onLevel, onLook, token, onFail } = props;
   const mapRef = useRef<MapRef>(null);
+  const light = useTheme() === 'light';
   const [ready, setReady] = useState(false);
   const { space } = spaces.find((s) => s.space.id === spaceId)!;
   // 지도 글자도 앱 글꼴로 그린다
@@ -92,7 +94,7 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
     <Map
       ref={mapRef}
       mapboxAccessToken={token}
-      mapStyle={STYLE}
+      mapStyle={CUSTOM_STYLE || (light ? dropinLightStyle : dropinStyle)}
       localFontFamily={font}
       initialViewState={{
         longitude: space.center[0],
@@ -159,7 +161,7 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
       {/* 전체 보기: 점은 모두, 글자는 겹치지 않는 것만 (지도 글자 충돌 처리) */}
       <Source id="pins" type="geojson" data={pins}>
         <Layer id="pin-dot" type="circle" layout={{ visibility: near ? 'none' : 'visible' }} paint={{ 'circle-color': color, 'circle-radius': 7, 'circle-stroke-width': ['case', ['==', ['get', 'ring'], '#ffffff'], 2, 4], 'circle-stroke-color': ['get', 'ring'], 'circle-emissive-strength': 1 }} />
-        <Layer id="pin-label" type="symbol" layout={{ visibility: near ? 'none' : 'visible', 'text-field': ['get', 'label'], 'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'], 'text-size': 12, 'text-line-height': 1.25, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1, 'text-justify': 'auto', 'text-padding': 4, 'symbol-sort-key': ['get', 'order'] }} paint={{ 'text-color': '#ffffff', 'text-halo-color': '#0e0f13', 'text-halo-width': 2, 'text-emissive-strength': 1 }} />
+        <Layer id="pin-label" type="symbol" layout={{ visibility: near ? 'none' : 'visible', 'text-field': ['get', 'label'], 'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'], 'text-size': 12, 'text-line-height': 1.25, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1, 'text-justify': 'auto', 'text-padding': 4, 'symbol-sort-key': ['get', 'order'] }} paint={{ 'text-color': light ? '#17181d' : '#ffffff', 'text-halo-color': light ? '#ffffff' : '#0e0f13', 'text-halo-width': 2, 'text-emissive-strength': 1 }} />
       </Source>
 
       {level === 'mood' && spaces.map(({ space: s, mood, count, representativeArtwork }) => (

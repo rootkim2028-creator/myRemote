@@ -11,6 +11,7 @@
 - [한줄평 운영 원칙 (초안)](./dropin_memo_policy.md)
 - [서비스 기획서 · 팀 공유안 (개정안)](./Dropin_서비스_기획서_개정안.md)
 - [작성 기준 평가와 팀 결정](./Dropin_작성기준_평가와_팀결정.md)
+- [디자인 규칙](./DESIGN.md) (화면을 고치기 전에 확인)
 
 두 문서가 다른 부분은 팀에서 정합니다.
 
@@ -57,8 +58,25 @@ Windows는 `./.venv/bin/` 대신 `.venv\Scripts\`를 씁니다.
 | `GET /api/search?q=` | 노래 검색 (iTunes) |
 | `POST /api/memo-review` | 한줄평 검수 |
 | `GET /api/health` | 서버 상태 확인 |
+| `GET·DELETE /api/me` | 내 정보, 회원 탈퇴 (로그인 필요) |
+| `PUT /api/me/profile`, `POST /api/me/avatar` | 닉네임, 프로필 사진 (로그인 필요) |
 
 검수 규칙은 `web/src/lib/memo.ts`·`memoPolicy.ts`와 `backend/memo_rules.py`에 함께 있습니다. 한쪽을 바꾸면 다른 쪽도 바꿉니다.
+
+## 로그인 (Supabase)
+
+설정이 없으면 로그인 없이 동작합니다. 로그인을 쓰려면 파이썬 백엔드도 켜야 합니다.
+
+1. `web/.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `BACKEND_URL`을 넣습니다.
+2. `backend/.env`에 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 넣습니다. **Secret key는 여기에만 넣습니다.**
+3. Supabase를 처음 만들 때: SQL Editor에서 `supabase/migrations/`의 파일을 순서대로 실행하고, Authentication에서 Google만 켠 뒤 Redirect URL에 `http://localhost:3000/**`를 추가합니다.
+4. 두 서버를 다시 켭니다.
+
+- 둘러보기와 미리듣기는 로그인 없이 됩니다.
+- 노래 남기기, 반응, 곡 저장, 내 드랍은 Google로 로그인해야 합니다. 화면 모드(마이페이지)와 날씨 효과(지도 상단)는 로그인 없이 바꿀 수 있습니다.
+- 날씨 효과 스위치는 설정만 저장합니다. 날씨 연동과 비·눈 화면은 아직 없습니다.
+- 앱의 약관·개인정보처리방침(`web/src/lib/legal.ts`)은 법률 검토 전 초안입니다.
+- 지금 DB에 저장하는 것은 프로필(닉네임, 사진)입니다. 드랍·반응·저장곡은 아직 브라우저에 저장합니다.
 
 ## 초안에서 해볼 수 있는 것
 
@@ -71,7 +89,7 @@ Windows는 `./.venv/bin/` 대신 `.venv\Scripts\`를 씁니다.
 
 - 사용자, 메모, 반응은 **가짜 데이터**이고 노래만 실제입니다.
 - 남긴 노래는 **내 브라우저에만** 저장됩니다.
-- 로그인과 위치 확인 없이 어느 장소에나 노래를 남길 수 있습니다.
+- 위치 확인 없이 어느 장소에나 노래를 남길 수 있습니다.
 - 노래의 분위기는 직접 고르고, DJ 문장은 정해진 틀로 만듭니다.
 - 공간은 한강 이북의 서울 대학 10곳입니다. 숙명여대는 캠퍼스 조각 중 가장 큰 것만 표시합니다.
 - 지도는 Mapbox를 씁니다. 네이버 지도 화면(`?map=naver`)은 실험용이며 실제 키로 확인하지 않았습니다.
@@ -81,6 +99,7 @@ Windows는 `./.venv/bin/` 대신 `.venv\Scripts\`를 씁니다.
 | 위치 | 내용 |
 |---|---|
 | `backend/` | 파이썬 백엔드 (FastAPI) |
+| `supabase/migrations/` | DB 표를 만드는 SQL |
 | `web/src/components/` | 화면. `App.tsx`가 전체 상태를 관리 |
 | `web/src/components/map/` | 지도와 앨범 표시 |
 | `web/src/hooks/useDrops.ts` | 남긴 노래와 반응 저장 |

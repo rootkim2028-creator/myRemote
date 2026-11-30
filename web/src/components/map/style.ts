@@ -1,8 +1,8 @@
-// Dropin 전용 지도 스타일 (다크). Mapbox Streets v8 데이터를 필요한 것만 그린다.
-// 색을 바꾸려면 COLORS만 고치면 된다. Studio에서 만든 스타일을 쓰려면 NEXT_PUBLIC_MAPBOX_STYLE 사용.
+// Dropin 전용 지도 스타일 (다크·화이트). Mapbox Streets v8 데이터를 필요한 것만 그린다.
+// 색을 바꾸려면 DARK, LIGHT만 고치면 된다. Studio에서 만든 스타일을 쓰려면 NEXT_PUBLIC_MAPBOX_STYLE 사용.
 import type { StyleSpecification } from 'mapbox-gl';
 
-const COLORS = {
+const DARK = {
   land: '#111217',
   park: '#14261f',
   campus: '#1c1c2d',
@@ -18,9 +18,24 @@ const COLORS = {
   station: '#d9b16f',
 };
 
+const LIGHT: typeof DARK = {
+  land: '#eeeff3',
+  park: '#d9e9dc',
+  campus: '#e2e0f2',
+  water: '#bfd9f2',
+  path: '#c6c8d1',
+  street: '#ffffff',
+  main: '#ffffff',
+  highway: '#f3dfb6',
+  building: '#e2e3e9',
+  buildingEdge: '#d2d4dd',
+  label: '#656a7a',
+  labelStrong: '#3b4050',
+  station: '#8f5f0a',
+};
+
 const NAME = ['coalesce', ['get', 'name_ko'], ['get', 'name']];
-const FONT = ['DIN Pro Medium', 'Arial Unicode MS Regular'];
-const HALO = { 'text-halo-color': COLORS.land, 'text-halo-width': 1.4 };
+const FONT = ['DIN Pro Regular', 'Arial Unicode MS Regular'];
 
 const roadWidth = (at12: number, at16: number, at19: number) =>
   ['interpolate', ['exponential', 1.5], ['zoom'], 12, at12, 16, at16, 19, at19];
@@ -36,7 +51,9 @@ const road = (id: string, classes: string[], color: string, width: unknown, minz
   paint: { 'line-color': color, 'line-width': width },
 });
 
-export const dropinStyle = {
+function makeStyle(COLORS: typeof DARK) {
+  const HALO = { 'text-halo-color': COLORS.land, 'text-halo-width': 1.4 };
+  return {
   version: 8,
   sources: { streets: { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' } },
   glyphs: 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf',
@@ -90,3 +107,7 @@ export const dropinStyle = {
     },
   ],
 } as unknown as StyleSpecification;
+}
+
+export const dropinStyle = makeStyle(DARK);
+export const dropinLightStyle = makeStyle(LIGHT);
