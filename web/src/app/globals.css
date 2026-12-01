@@ -650,10 +650,10 @@ legend { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
 .location-points li { position: relative; padding-left: 14px; }
 .location-points li::before { content: ''; position: absolute; left: 0; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: #4c8dff; }
 .location-points b, .location-help b { font-weight: 600; }
-.location-help { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: rgb(var(--ink-rgb) / 0.06); text-align: left; font-size: 12px; line-height: 1.5; word-break: keep-all; }
-.location-help dt { font-weight: 600; }
-.location-help dd { margin: 1px 0 8px; color: var(--muted); }
-.location-help dd:last-child { margin-bottom: 0; }
+.location-help { margin-top: 14px; padding: 13px 14px; border-radius: 14px; background: rgb(var(--ink-rgb) / 0.06); text-align: left; font-size: 12px; line-height: 1.55; word-break: keep-all; }
+.location-help b, .location-still b { font-weight: 600; }
+.location-help ol { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; padding-left: 17px; list-style: decimal; color: rgb(var(--ink-rgb) / 0.72); }
+.location-still { margin-top: 12px; font-size: 12.5px; font-weight: 500; line-height: 1.5; color: var(--amber-text); word-break: keep-all; animation: shake 0.4s ease-in-out; }
 .location-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .location-actions .primary { width: 100%; }
 
@@ -670,5 +670,5 @@ legend { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
 .legal-page nav a { padding: 8px; text-decoration: underline; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
-  .balloon-body, .balloon.fresh, .me-body, .me-ripple i, .me-dot, .me-dot i::after, .place-body, .place-ripple, .place-hint, .placement, .placement h2 svg, .placement p.blocked, .location-art i, .location-art-pin, .spot-stack::before, .spot-album, .spot-name, .spot-pick, .spot-dots i.on::after, .screen, .screen.reveal, .screen.reveal .card-art, .focus *, .wave i, .toast, .card-art.playing img { animation: none; }
+  .balloon-body, .balloon.fresh, .me-body, .me-ripple i, .me-dot, .me-dot i::after, .place-body, .place-ripple, .place-hint, .placement, .placement h2 svg, .placement p.blocked, .location-still, .location-art i, .location-art-pin, .spot-stack::before, .spot-album, .spot-name, .spot-pick, .spot-dots i.on::after, .screen, .screen.reveal, .screen.reveal .card-art, .focus *, .wave i, .toast, .card-art.playing img { animation: none; }
 }

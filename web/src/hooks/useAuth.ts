@@ -16,7 +16,7 @@ export type AuthStatus = 'off' | 'loading' | 'out' | 'setup' | 'ready' | 'error'
 const MESSAGES: Record<string, string> = {
   NICKNAME_TAKEN: '이미 사용 중인 닉네임이에요.',
   NICKNAME_FORMAT: '닉네임은 2~12자의 한글, 영문, 숫자, 밑줄(_)로 지어주세요.',
-  NICKNAME_NOT_ALLOWED: '사용할 수 없는 닉네임이에요.',
+  NICKNAME_NOT_ALLOWED: '욕설, 혐오, 선정적인 표현이나 운영자 사칭은 쓸 수 없어요.',
   IMAGE_TOO_LARGE: '4MB 이하의 사진만 올릴 수 있어요.',
   IMAGE_FORMAT: 'JPG, PNG, WEBP 사진만 올릴 수 있어요.',
   DB_NOT_READY: '저장소가 아직 준비되지 않았어요. (Supabase SQL 실행 필요)',

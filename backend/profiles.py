@@ -7,7 +7,7 @@ import unicodedata
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
-import memo_review
+import nickname_review
 from supabase_api import ApiError, call, current_user, settings
 
 log = logging.getLogger("uvicorn.error")
@@ -51,9 +51,8 @@ async def _check_nickname(raw: str) -> str:
         raise ApiError(400, "NICKNAME_FORMAT")
     if nickname.lower() in RESERVED:
         raise ApiError(400, "NICKNAME_NOT_ALLOWED")
-    # 한줄평과 같은 기준(욕설, 혐오, 사칭, 연락처 등)으로 본다. 검수를 못 하면 가입은 막지 않는다.
-    status, result = await memo_review.review("dgu", "닉네임", "닉네임", nickname)
-    if status == 200 and result["status"] == "hidden":
+    # 욕설, 혐오, 선정적 표현, 사칭, 연락처만 막는다 (한줄평보다 느슨한 기준)
+    if not await nickname_review.is_allowed(nickname):
         raise ApiError(400, "NICKNAME_NOT_ALLOWED")
     return nickname
 
