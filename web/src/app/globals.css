@@ -660,6 +660,18 @@ legend { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
 .location-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .location-actions .primary { width: 100%; }
 
+/* 주소로 여는 약관 페이지 (/privacy, /terms) */
+.legal-page { height: 100dvh; overflow-y: auto; background: var(--bg); }
+.legal-page article { max-width: 640px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 0 calc(32px + env(safe-area-inset-bottom)); }
+.legal-page header { padding: 0 20px 6px; }
+.legal-brand { display: inline-block; margin-bottom: 26px; font-size: 22px; font-weight: 700; }
+.legal-brand em { color: var(--amber-text); font-style: normal; }
+.legal-page header b { display: block; font-size: 11px; letter-spacing: 0.06em; color: var(--amber-text); }
+.legal-page h1 { margin-top: 4px; font-size: 22px; font-weight: 600; }
+.legal-page .legal-body { overflow: visible; }
+.legal-page nav { display: flex; justify-content: center; gap: 20px; padding-top: 10px; font-size: 13px; }
+.legal-page nav a { padding: 8px; text-decoration: underline; color: var(--muted); }
+
 @media (prefers-reduced-motion: reduce) {
   .balloon-body, .balloon.fresh, .me-body, .me-ripple i, .me-dot, .me-dot i::after, .place-body, .place-ripple, .place-hint, .placement, .placement h2 svg, .placement p.blocked, .location-art i, .location-art-pin, .spot-stack::before, .spot-album, .spot-name, .spot-pick, .spot-dots i.on::after, .screen, .screen.reveal, .screen.reveal .card-art, .focus *, .wave i, .toast, .card-art.playing img { animation: none; }
 }
