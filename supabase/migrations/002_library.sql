@@ -18,7 +18,7 @@ create table if not exists public.reactions (
   drop_id text not null check (char_length(drop_id) between 1 and 80),
   emoji smallint not null check (emoji between 0 and 3),
   updated_at timestamptz not null default now(),
-  primary key (user_id, drop_id)      -- 드랍 하나에 한 사람이 하나
+  primary key (user_id, drop_id, emoji) -- 같은 이모지는 1회, 서로 다른 이모지는 최대 4종
 );
 
 alter table public.bookmarks enable row level security;

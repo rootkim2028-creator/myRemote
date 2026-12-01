@@ -20,14 +20,16 @@ const Check = ({ on }: { on: boolean }) => (
   </span>
 );
 
-const ITEMS: { type: LegalType; label: string }[] = [
+type ConsentType = Exclude<LegalType, 'weather'>;
+
+const ITEMS: { type: ConsentType; label: string }[] = [
   { type: 'privacy', label: '개인정보처리방침 동의 (필수)' },
   { type: 'terms', label: '이용약관 동의 (필수)' },
 ];
 
 /** 로그인이 필요한 행동을 눌렀을 때 뜨는 창. onStart는 Google 화면으로 떠나기 직전에 부른다 */
 export default function LoginSheet({ auth, reason, onStart, onClose }: { auth: Auth; reason: string; onStart: () => void; onClose: () => void }) {
-  const [agreed, setAgreed] = useState<Record<LegalType, boolean>>({ privacy: false, terms: false });
+  const [agreed, setAgreed] = useState<Record<ConsentType, boolean>>({ privacy: false, terms: false });
   const [reading, setReading] = useState<LegalType | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

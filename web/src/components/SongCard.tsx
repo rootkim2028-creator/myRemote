@@ -18,7 +18,7 @@ interface Props {
   song: Song;
   place: string;
   now: number;
-  myReaction: number | undefined;
+  myReaction: number[] | undefined;
   player: Player;
   onReact: (index: number) => void;
   onStep: (direction: 1 | -1) => void;
@@ -35,7 +35,6 @@ const ago = (from: number, now: number) => {
 export default function SongCard({ drop, onRetry, onDelete, myName, bookmarked, onBookmark, onSpotify, song, place, now, myReaction, player, onReact, onStep, onClose, origin }: Props) {
   const active = player.current === drop.id;
   const playing = active && player.playing;
-  const query = encodeURIComponent(`${song.artist} ${song.title}`);
 
   return (
     <div className={`screen card ${origin ? 'reveal' : ''}`} role="dialog" aria-label={`${song.title} 곡 카드`}
@@ -85,19 +84,12 @@ export default function SongCard({ drop, onRetry, onDelete, myName, bookmarked, 
         </div>
         <div className="reactions">
           {EMOJI.map((emoji, i) => (
-            <button type="button" key={emoji} className={myReaction === i ? 'on' : ''} aria-pressed={myReaction === i} onClick={() => onReact(i)}>
-              {emoji} <b>{drop.reactions[i] + (myReaction === i ? 1 : 0)}</b>
+            <button type="button" key={emoji} className={myReaction?.includes(i) ? 'on' : ''} aria-pressed={Boolean(myReaction?.includes(i))} onClick={() => onReact(i)}>
+              {emoji} <b>{drop.reactions[i] + (myReaction?.includes(i) ? 1 : 0)}</b>
             </button>
           ))}
         </div>
-        <div className="card-links">
-          {/* Apple 공식 배지 이미지로 교체해야 함 (iTunes 미리듣기 사용 조건) */}
-          <a href={song.url} target="_blank" rel="noopener noreferrer">Apple Music</a>
-          <a href={`https://music.youtube.com/search?q=${query}`} target="_blank" rel="noopener noreferrer">유튜브 뮤직</a>
-          <a href={`https://www.melon.com/search/total/index.htm?q=${query}`} target="_blank" rel="noopener noreferrer">멜론</a>
-          <a href={`https://open.spotify.com/search/${query}`} target="_blank" rel="noopener noreferrer">Spotify</a>
-        </div>
-        <p className="courtesy">provided courtesy of iTunes</p>
+        <p className="courtesy">미리듣기 · iTunes 제공</p>
       </div>
     </div>
   );

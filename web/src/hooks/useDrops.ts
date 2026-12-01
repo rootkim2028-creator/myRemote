@@ -16,7 +16,7 @@ interface Saved {
   discoveries: Record<string, string>;
   drops: Drop[];
   songs: Song[];
-  reactions: Record<string, number>; // 드랍 ID → 내가 누른 이모지 순번
+  reactions: Record<string, number[]>; // 드랍 ID → 내가 누른 서로 다른 이모지 순번
 }
 
 const EMPTY: Saved = { drops: [], songs: [], reactions: {}, bookmarks: [], discoveries: {} };
@@ -28,7 +28,11 @@ function load(): Saved {
       ? { ...drop, memo: '', memoReview: { status: 'hidden', code: null, crisis: true } }
       : drop);
     // 예시 드랍의 ID 형식이 바뀌기 전에 남긴 반응을 이어 준다
-    saved.reactions = Object.fromEntries(Object.entries(saved.reactions).map(([id, emoji]) => [currentSeedId(id), emoji]));
+    saved.reactions = Object.fromEntries(Object.entries(saved.reactions).map(([id, value]) => {
+      const values = Array.isArray(value) ? value : [value]; // 기존 브라우저 저장값(이모지 하나)도 이어서 사용한다
+      const emojis = [...new Set(values)].filter((emoji): emoji is number => Number.isInteger(emoji) && emoji >= 0 && emoji < 4).slice(0, 4);
+      return [currentSeedId(id), emojis];
+    }));
     return saved;
   } catch {
     return EMPTY;
@@ -118,12 +122,19 @@ export function useDrops() {
     });
   }, []);
 
-  // 곡당 1인 1회. null이면 취소.
-  const setReaction = useCallback((dropId: string, index: number | null) => {
+  // 곡마다 같은 이모지는 한 번만 선택할 수 있다. null이면 전체 취소.
+  const setReaction = useCallback((dropId: string, index: number | null, on = true) => {
     setSaved((s) => {
       const reactions = { ...s.reactions };
       if (index === null) delete reactions[dropId];
-      else reactions[dropId] = index;
+      else {
+        const selected = reactions[dropId] ?? [];
+        const next = on
+          ? [...new Set([...selected, index])].slice(0, 4)
+          : selected.filter((emoji) => emoji !== index);
+        if (next.length) reactions[dropId] = next;
+        else delete reactions[dropId];
+      }
       return { ...s, reactions };
     });
   }, []);

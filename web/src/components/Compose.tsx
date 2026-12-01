@@ -151,7 +151,7 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
           </ul>
           {status && <p className="search-status" role="status">{status}</p>}
           {suggestions.length > 0 && term && <p className="search-hint" aria-hidden="true">↑↓ 이동 · Enter 선택 · Esc 지우기</p>}
-          <p className="courtesy">previews provided courtesy of iTunes</p>
+          <p className="courtesy">미리듣기 · iTunes 제공</p>
         </>
       ) : (
         <form className="compose-form" onSubmit={(e) => { e.preventDefault(); const text = clipMemo(memo.trim()); if (moods.length && !hasDirectCrisisExpression(text) && !checkMemo(text, myMemos)) onSubmit(picked, moods, text); }}>

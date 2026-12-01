@@ -3,7 +3,7 @@ import logging
 import re
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, ValidationError
 
 from supabase_api import ApiError, call, current_user
@@ -44,7 +44,7 @@ class Reaction(BaseModel):
 class ImportRequest(BaseModel):
     """로그인 전에 브라우저에 있던 기록. 형식이 맞지 않는 항목은 건너뛴다."""
     bookmarks: list[dict] = Field(default_factory=list, max_length=2000)
-    reactions: dict[str, int] = Field(default_factory=dict, max_length=2000)
+    reactions: dict[str, list[int] | int] = Field(default_factory=dict, max_length=2000)
 
 
 def _checked(response):
@@ -68,8 +68,11 @@ async def _insert(table: str, rows: list[dict], key: str, on_duplicate: str) -> 
 
 async def _library(user_id: str) -> dict:
     bookmarks = await _rows("bookmarks", user_id, select="song,place", order="created_at.desc", limit=str(MAX_BOOKMARKS))
-    reactions = await _rows("reactions", user_id, select="drop_id,emoji", order="updated_at.desc", limit=str(MAX_REACTIONS))
-    return {"bookmarks": bookmarks, "reactions": {row["drop_id"]: row["emoji"] for row in reactions}}
+    reaction_rows = await _rows("reactions", user_id, select="drop_id,emoji", order="updated_at.desc", limit=str(MAX_REACTIONS))
+    reactions: dict[str, list[int]] = {}
+    for row in reaction_rows:
+        reactions.setdefault(row["drop_id"], []).append(row["emoji"])
+    return {"bookmarks": bookmarks, "reactions": reactions}
 
 
 @router.get("/library", summary="저장한 곡과 반응")
@@ -94,11 +97,16 @@ async def import_library(body: ImportRequest, user: dict = Depends(current_user)
         # 앞에 있는 곡이 최근에 저장한 곡이라 순서가 유지되게 시각을 조금씩 늦춘다
         bookmarks.append({"user_id": user["id"], "song_id": bookmark.song.id, "song": bookmark.song.model_dump(),
                           "place": bookmark.place, "created_at": (now - timedelta(seconds=index)).isoformat()})
-    reactions = [{"user_id": user["id"], "drop_id": drop_id, "emoji": emoji}
-                 for drop_id, emoji in body.reactions.items()
-                 if re.fullmatch(DROP_ID, drop_id) and 0 <= emoji <= 3]
+    reactions = []
+    for drop_id, selected in body.reactions.items():
+        if not re.fullmatch(DROP_ID, drop_id):
+            continue
+        emojis = [selected] if isinstance(selected, int) else selected
+        for emoji in dict.fromkeys(emojis):
+            if isinstance(emoji, int) and 0 <= emoji <= 3:
+                reactions.append({"user_id": user["id"], "drop_id": drop_id, "emoji": emoji})
     await _insert("bookmarks", bookmarks, "song_id", "ignore")
-    await _insert("reactions", reactions[:MAX_REACTIONS], "drop_id", "ignore")
+    await _insert("reactions", reactions[:MAX_REACTIONS], "drop_id,emoji", "ignore")
     return await _library(user["id"])
 
 
@@ -129,14 +137,16 @@ async def save_reaction(drop_id: str, body: Reaction, user: dict = Depends(curre
     if not re.fullmatch(DROP_ID, drop_id):
         raise ApiError(400, "INVALID_INPUT")
     await _insert("reactions", [{"user_id": user["id"], "drop_id": drop_id, "emoji": body.emoji,
-                                 "updated_at": datetime.now(timezone.utc).isoformat()}], "drop_id", "merge")
+                                 "updated_at": datetime.now(timezone.utc).isoformat()}], "drop_id,emoji", "ignore")
     return {"ok": True}
 
 
 @router.delete("/reactions/{drop_id}", summary="반응 취소")
-async def remove_reaction(drop_id: str, user: dict = Depends(current_user)):
+async def remove_reaction(drop_id: str, emoji: int | None = Query(default=None, ge=0, le=3), user: dict = Depends(current_user)):
     if not re.fullmatch(DROP_ID, drop_id):
         raise ApiError(400, "INVALID_INPUT")
-    _checked(await call("DELETE", "/rest/v1/reactions",
-                        params={"user_id": f"eq.{user['id']}", "drop_id": f"eq.{drop_id}"}))
+    params = {"user_id": f"eq.{user['id']}", "drop_id": f"eq.{drop_id}"}
+    if emoji is not None:
+        params["emoji"] = f"eq.{emoji}"
+    _checked(await call("DELETE", "/rest/v1/reactions", params=params))
     return {"ok": True}

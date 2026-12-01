@@ -309,7 +309,7 @@ export default function App() {
       case 'spotify':
         return setSpotifyOpen(true);
       case 'react':
-        if (saves.setReaction(intent.dropId, intent.on ? intent.index : null) && resumed) notify('반응을 남겼어요');
+        if (saves.setReaction(intent.dropId, intent.index, intent.on) && resumed) notify('반응을 반영했어요');
         return;
       case 'bookmark': {
         const drop = drops.find((d) => d.id === intent.dropId);
@@ -492,7 +492,7 @@ export default function App() {
                 <button type="button" className="mini-open" onClick={() => openCard(current.id)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={currentSong.artwork} alt="" />
-                  <span><b>{currentSong.title}</b><small>{queue?.includes(current.id) ? `전체듣기 ${queue.indexOf(current.id) + 1}/${queue.length}` : currentSong.artist} · courtesy of iTunes</small></span>
+                  <span><b>{currentSong.title}</b><small>{queue?.includes(current.id) ? `전체듣기 ${queue.indexOf(current.id) + 1}/${queue.length}` : currentSong.artist} · iTunes 미리듣기</small></span>
                 </button>
                 <button type="button" className="icon-button" onClick={() => play(current.id)} aria-label={player.playing ? '멈추기' : '재생'}>
                   {player.playing ? <PauseIcon /> : <PlayIcon />}
@@ -588,7 +588,7 @@ export default function App() {
           now={now}
           myReaction={member ? myReactions[card.id] : undefined}
           player={player}
-          onReact={(i) => requireLogin({ type: 'react', dropId: card.id, index: i, on: !(member && myReactions[card.id] === i) })}
+          onReact={(i) => requireLogin({ type: 'react', dropId: card.id, index: i, on: !(member && myReactions[card.id]?.includes(i)) })}
           onStep={step}
           onClose={() => setCardId(null)}
           origin={cardOrigin}

@@ -7,13 +7,13 @@ import { accountApi } from './useAuth';
 
 interface LibraryData {
   bookmarks: { song: Song; place: string }[];
-  /** 드랍 ID → 내가 누른 이모지 순번 */
-  reactions: Record<string, number>;
+  /** 드랍 ID → 내가 누른 서로 다른 이모지 순번 */
+  reactions: Record<string, number[]>;
 }
 
 interface LocalLibrary extends LibraryData {
   setBookmark: (song: Song, place: string, on: boolean) => void;
-  setReaction: (dropId: string, index: number | null) => void;
+  setReaction: (dropId: string, index: number | null, on?: boolean) => void;
   clear: () => void;
 }
 
@@ -91,21 +91,30 @@ export function useLibrary(userId: string | null, local: LocalLibrary, notify: (
     return true;
   };
 
-  const setReaction = (dropId: string, index: number | null) => {
+  const setReaction = (dropId: string, index: number | null, on = true) => {
     if (!ready) {
       notify(LOADING);
       return false;
     }
-    if (useLocal) local.setReaction(dropId, index);
+    if (useLocal) local.setReaction(dropId, index, on);
     else {
       setAccount((a) => {
         if (!a) return a;
         const reactions = { ...a.reactions };
         if (index === null) delete reactions[dropId];
-        else reactions[dropId] = index;
+        else {
+          const selected = reactions[dropId] ?? [];
+          const next = on
+            ? [...new Set([...selected, index])].slice(0, 4)
+            : selected.filter((emoji) => emoji !== index);
+          if (next.length) reactions[dropId] = next;
+          else delete reactions[dropId];
+        }
         return { ...a, reactions };
       });
-      send(`/api/me/reactions/${dropId}`, index === null ? { method: 'DELETE' } : json('PUT', { emoji: index }));
+      const path = `/api/me/reactions/${dropId}`;
+      send(index === null || !on ? `${path}${index === null ? '' : `?emoji=${index}`}` : path,
+        index === null || !on ? { method: 'DELETE' } : json('PUT', { emoji: index }));
     }
     return true;
   };

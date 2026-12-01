@@ -15,10 +15,6 @@ export default function WeatherSwitch({ onChange }: { onChange: (mode: 'off' | '
         <b aria-hidden="true">{labels[mode]}</b>
         <i aria-hidden="true">{icons[mode]}</i>
       </button>
-      <details className="weather-credit">
-        <summary aria-label="날씨 데이터 출처 보기" title="날씨 데이터 출처">i</summary>
-        <span>날씨 데이터: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · 비·눈 효과용으로 분류 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></span>
-      </details>
     </div>
   );
 }
