@@ -79,7 +79,7 @@ Windows는 `./.venv/bin/` 대신 `.venv\Scripts\`를 씁니다.
 
 - 둘러보기와 미리듣기는 로그인 없이 됩니다.
 - 노래 남기기, 반응, 곡 저장, 내 드랍은 Google로 로그인해야 합니다. 화면 모드(마이페이지)와 날씨 효과(지도 상단)는 로그인 없이 바꿀 수 있습니다.
-- 날씨 효과 스위치는 설정만 저장합니다. 날씨 연동과 비·눈 화면은 아직 없습니다.
+- 날씨 버튼은 `OFF → AUTO → 눈 시연` 순서로 바뀝니다. AUTO는 서울의 현재 날씨(Open-Meteo, `web/src/app/api/weather`)에 비나 눈이 있으면 효과를 보여줍니다. 눈 시연은 60초 동안이며 새로고침하면 AUTO로 돌아갑니다.
 - 앱의 약관·개인정보처리방침(`web/src/lib/legal.ts`)은 법률 검토 전 초안입니다.
 - DB에 저장하는 것은 프로필(닉네임, 사진), 드랍, 저장한 곡, 반응입니다. 드랍과 반응 수는 모두에게 보이며 30초마다, 화면에 돌아올 때 새로 받습니다.
 - 드랍의 곡 정보는 서버가 곡 ID로 확인하고, 한줄평은 서버에서 검수합니다. 한 사람은 10분에 10건까지 남길 수 있습니다. 신고 기능은 아직 없어, 부적절한 드랍은 Supabase의 `drops` 표에서 지웁니다.
@@ -179,10 +179,12 @@ Vercel 프로젝트 하나에 화면(`web`)과 파이썬 서버(`backend`)를 �
 | `web/src/lib/` | 분위기 계산, 확대 단계, 노래 검색 |
 | `web/src/data/` | 장소, 데모 데이터, 노래 목록 |
 | `font/` | Paperlogy 글꼴 원본 (SIL OFL 1.1) |
+| `시연영상/` | 시연 영상과 발표 대본 |
 | `vercel.json` | Vercel 배포 설정 |
 
 ## 데이터 출처
 
 - 노래 정보와 미리듣기: Apple iTunes (provided courtesy of iTunes)
 - 지도: Mapbox
+- 날씨: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - 장소·동 경계: © OpenStreetMap contributors (ODbL)
