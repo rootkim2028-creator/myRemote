@@ -40,7 +40,8 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
 
   // 앱에 담긴 곡은 바로 보여주고, 입력이 멈추면 iTunes에서도 검색한다
   useEffect(() => {
-    if (term.length < 2) return;
+    // 영문·숫자는 두 글자부터, 한글은 한 글자(벗, 눈)부터 찾는다
+    if (term.length < (/^[\x00-\x7f]*$/.test(term) ? 2 : 1)) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -76,10 +77,11 @@ export default function Compose({ place, songs, myMemos, player, onSubmit, onClo
     .sort((a, b) => score(a) - score(b))
     .slice(0, needle ? 5 : 30);
   const current = result.term === term ? result : null;
-  const remote = current?.songs.filter((s) => !local.some((l) => l.id === s.id)) ?? [];
-  const suggestions = [...local, ...remote];
+  // 검색 결과가 오면 그 순서(맞는 곡이 앞)를 따르고, 그 전에는 앱에 담긴 곡을 보여준다
+  const remote = current?.songs ?? [];
+  const suggestions = [...remote, ...local.filter((l) => !remote.some((s) => s.id === l.id))];
   const activeSong = activeIndex >= 0 ? suggestions[activeIndex] : undefined;
-  const status = term.length < 2 ? (term.length === 1 && !suggestions.length ? '한 글자 더 입력하면 곡을 검색할 수 있어요.' : '')
+  const status = term.length < (/^[\x00-\x7f]*$/.test(term) ? 2 : 1) ? (term.length === 1 && !suggestions.length ? '한 글자 더 입력하면 곡을 검색할 수 있어요.' : '')
     : !current ? '찾는 중…'
     : current.error ?? (!remote.length && !local.length ? '결과가 없어요.' : '');
 

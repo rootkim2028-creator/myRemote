@@ -12,6 +12,9 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
+from artist_names import aliases_for
+from search_keys import row_keys
+
 HERE = Path(__file__).parent
 load_dotenv(HERE / ".env")
 
@@ -32,6 +35,7 @@ def rows() -> list[dict]:
                 "title_us": song["titleUs"], "artist_us": song["artistUs"], "korean": song["korean"],
                 "artwork": song["artwork"], "preview": song["preview"], "url": song["url"],
                 "carol": song.get("carol", False), "rank": start + index,
+                **row_keys(song["title"], song["artist"], song["titleUs"], song["artistUs"], aliases_for(song["artistUs"])),
             })
     return list(found.values())
 
@@ -50,6 +54,8 @@ def main() -> None:
                                    headers={"Prefer": "resolution=merge-duplicates"})
             if response.status_code == 404:
                 sys.exit("songs 표가 없습니다. 003_songs.sql을 먼저 실행해 주세요.")
+            if response.status_code == 400 and "PGRST204" in response.text:
+                sys.exit("검색 칸이 없습니다. 007_song_search.sql을 먼저 실행해 주세요.")
             if not response.is_success:
                 sys.exit(f"올리기 실패 {response.status_code}: {response.text[:200]}")
             print(f"{min(start + BATCH, len(songs))}/{len(songs)}곡 올림")

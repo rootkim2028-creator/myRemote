@@ -2,7 +2,7 @@
 import httpx
 
 BASE = "https://itunes.apple.com"
-LIMIT = 12
+LIMIT = 50  # 가수를 찾을 때 곡이 넉넉히 나오게
 MAX_CACHED = 500
 
 # 분당 약 20회 한도를 아끼기 위한 메모리 저장. DB를 붙이면 옮긴다.

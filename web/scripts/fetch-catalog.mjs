@@ -1,6 +1,7 @@
 // 한국곡과 미국곡 각 2~3천 곡, 유명 캐럴을 받아 supabase/data/catalog.json에 쌓는다.
 // 실행: npm run catalog -- kr   (국내: 가수별 대표곡과 한국 인기차트, 약 15분)
 //       npm run catalog -- us   (미국: 빌보드 Hot 100 기록에서 오래·높이 오른 곡, 약 40분)
+//       npm run catalog -- title 벗   (곡명에 그 글자가 들어간 곡을 더 담을 때)
 // 곡을 고르는 데만 빌보드 기록을 쓰고, 곡 정보·미리듣기·앨범 이미지는 Apple iTunes에서 받는다.
 // 다시 돌리면 새 곡만 더해진다.
 // DB에는 backend/upload_songs.py로 올린다. 미리듣기와 앨범 이미지가 실제로 열리는 곡만 담는다.
@@ -42,7 +43,7 @@ const CAROLS = [
 const CAROL_GENRE = /holiday|christmas|홀리데이|크리스마스/i;
 const CAROL_TITLE = /christmas|x-?mas|santa|jingle|mistletoe|sleigh|rudolph|snowman|silent night|holy night|let it snow|winter wonderland|feliz navidad|크리스마스|캐럴|캐롤|산타/i;
 // 반주, 속도 변경, 다른 언어판, 실황, 리믹스는 뺀다
-const JUNK = /karaoke|backing track|made (famous|popular)|originally performed|tribute|ringtone|sped up|slowed|8d audio|remix|\binst(rumental)?\b|[([-]\s*live\b|(japanese|english|chinese) ver|a ?cappella/i;
+const JUNK = /karaoke|backing track|made (famous|popular)|originally performed|tribute|ringtone|sped up|slowed|8d audio|remix|\binst(rumental)?\b|[([-]\s*live\b|(japanese|english|chinese) ver|a ?cappella|\(mr\)|melody mr|노래방|noraebang/i;
 
 const FILE = new URL('../../supabase/data/catalog.json', import.meta.url);
 const SONGS = new URL('../src/data/songs.json', import.meta.url);
@@ -109,8 +110,8 @@ const by = (track, name) => [track.artistName, ...track.artistName.split(/,|&| f
 // 같은 곡이 여러 음반에 실려 있어, 괄호와 꼬리말을 뗀 곡명 + 첫 가수로 겹침을 판단한다
 const sameKey = (title, artist) => `${plain(title.replace(/[([].*?[)\]]/g, '').replace(/\s-\s.*$/, ''))}|${plain(artist.split(/,|&| feat/i)[0])}`;
 
-const part = process.argv[2];
-if (part !== 'kr' && part !== 'us') throw new Error('kr 또는 us를 붙여 실행하세요: npm run catalog -- kr');
+const [part, word] = process.argv.slice(2);
+if (part !== 'kr' && part !== 'us' && !(part === 'title' && word)) throw new Error('kr, us, title 낱말 중 하나를 붙여 실행하세요: npm run catalog -- kr');
 await mkdir(CACHE, { recursive: true });
 const saved = await readList(FILE);
 const known = [...(await readList(SONGS)), ...saved];
@@ -219,7 +220,15 @@ async function us() {
   for (const [, track] of [...found].sort((a, b) => a[0] - b[0])) take(track, 'us');
 }
 
-await (part === 'kr' ? korea() : us());
+/** 곡명(한국 또는 미국 스토어 표기)에 낱말이 들어간 곡을 담는다. 한국 스토어 검색은 결과가 없을 때가 많아 미국에서 찾는다 */
+async function byTitle() {
+  const found = await search(word, 200);
+  const names = await lookup(found.map((t) => t.trackId), 'KR');
+  const has = (t) => plain(t?.trackName ?? '').includes(plain(word));
+  for (const track of found) if (has(track) || has(names.get(track.trackId))) take(track, 'kr');
+}
+
+await (part === 'kr' ? korea() : part === 'us' ? us() : byTitle());
 console.log(`새 곡 ${fresh.length}곡 (캐럴 ${fresh.filter((f) => f.carol).length}). 한국어 표기를 조회합니다`);
 
 // 한국 스토어의 표기 붙이기

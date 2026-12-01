@@ -23,6 +23,7 @@ import library  # noqa: E402
 import memo_review  # noqa: E402
 import profiles  # noqa: E402
 import song_table  # noqa: E402
+from search_keys import is_initials, key  # noqa: E402
 from supabase_api import ApiError  # noqa: E402
 
 log = logging.getLogger("uvicorn.error")
@@ -59,22 +60,29 @@ def health():
 @app.get("/api/search", summary="노래 검색")
 async def search(q: str = ""):
     term = q.strip()[:60]
-    if len(term) < 2:
+    # 영문·숫자는 두 글자부터, 한글 같은 글자는 한 글자(벗, 눈)부터 찾는다
+    if len(term) < (2 if term.isascii() else 1):
         return {"songs": []}
-    # DB의 곡 목록을 앞에 두고 iTunes 결과를 덧붙인다. 한쪽이 실패해도 다른 쪽 결과는 보여준다
+    # 자음만 친 초성 검색은 DB만 본다 (Apple은 초성을 찾지 못한다)
+    if is_initials(key(term)):
+        return {"songs": (await song_table.search(term))[0]}
+    # DB에서 맞는 곡, iTunes 결과, DB의 비슷한 곡 순서로 보여준다. 한쪽이 실패해도 다른 쪽 결과는 보여준다
     saved, remote = await asyncio.gather(song_table.search(term), itunes.search_cached(term), return_exceptions=True)
     if isinstance(saved, BaseException):
         log.error("곡 목록 검색 실패: %r", saved)
-        saved = []
+        saved = [], []
+    saved, similar = saved
     if isinstance(remote, BaseException):
         limited = isinstance(remote, itunes.RateLimitError)
         if not limited:
             log.error("노래 검색 실패: %r", remote)
-        if not saved:
+        if not saved and not similar:
             return JSONResponse({"error": "RATE_LIMIT" if limited else "UPSTREAM"}, status_code=429 if limited else 502)
         remote = []
-    found = {song["id"] for song in saved}
-    return {"songs": saved + [song for song in remote if song["id"] not in found]}
+    songs = {}
+    for song in [*saved, *remote, *similar]:
+        songs.setdefault(song["id"], song)
+    return {"songs": list(songs.values())}
 
 
 @app.post("/api/memo-review", summary="한줄평 검수")
