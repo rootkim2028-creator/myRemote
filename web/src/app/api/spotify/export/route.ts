@@ -12,8 +12,9 @@ function isExportSong(value: unknown): value is ExportSong {
     typeof song.artist === 'string' && song.artist.trim().length > 0 && song.artist.length <= 300 &&
     (song.titleUs === undefined || typeof song.titleUs === 'string' && song.titleUs.length <= 300) &&
     (song.artistUs === undefined || typeof song.artistUs === 'string' && song.artistUs.length <= 300) &&
-    (song.isrc === undefined || typeof song.isrc === 'string' && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/i.test(song.isrc)) &&
-    (song.durationMs === undefined || Number.isInteger(song.durationMs) && song.durationMs > 0 && song.durationMs < 3_600_000);
+    // 계정에 저장한 곡은 없는 값이 null로 온다
+    (song.isrc == null || typeof song.isrc === 'string' && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/i.test(song.isrc)) &&
+    (song.durationMs == null || Number.isInteger(song.durationMs) && song.durationMs > 0 && song.durationMs < 3_600_000);
 }
 
 export async function POST(request: NextRequest) {
