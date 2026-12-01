@@ -29,6 +29,7 @@ import SpotifySheet from './SpotifySheet';
 import SongCard from './SongCard';
 import SongList from './SongList';
 import WeatherSwitch from './WeatherSwitch';
+import WeatherEffectsLayer from './WeatherEffectsLayer';
 
 const TOP_INSET = 176; // 로고·공간 칩·뱃지가 지도를 가리는 높이
 const LOW_SHEET = 172; // 목록 없이 DJ 문장과 버튼만 보이는 높이
@@ -419,6 +420,7 @@ export default function App() {
         <MapView spaces={spaces} dongs={dongs} spaceId={spaceId} level={level} camera={camera} insets={insets} size={size} drops={here.drops} songs={songs}
           playingId={playingId} freshId={freshId} awayId={focusDrop ? focusDrop.id : null} onTap={listen} onBlank={stopListening} onGo={go} onLevel={changeLevel} onLook={look} />
       </div>
+      <WeatherEffectsLayer />
       {/* 기본 확대에서는 화면 전체에 현재 공간의 무드 색을 입힌다 */}
       <div className={`wash ${level === 'mood' ? 'on' : ''}`} />
       <div className="tint" />
@@ -430,7 +432,11 @@ export default function App() {
       <header className="top">
         <div className="brand">
           <h1>Dropin<em>.</em></h1>
-          <WeatherSwitch onChange={(on) => notify(on ? '날씨 효과를 켰어요 · 날씨 연동은 준비 중이에요' : '날씨 효과를 껐어요')} />
+          <WeatherSwitch onChange={(mode) => notify(
+            mode === 'off' ? '날씨 효과를 껐어요'
+              : mode === 'auto' ? '실제 날씨에 맞춰 비·눈 효과를 표시해요'
+                : '발표용 눈 효과를 60초 동안 재생해요',
+          )} />
           <button type="button" className="profile-button" aria-label="마이페이지" onClick={() => { setToast(null); setProfileOpen(true); }}>
             <Avatar src={auth.photo} name={auth.profile?.nickname} />
           </button>
