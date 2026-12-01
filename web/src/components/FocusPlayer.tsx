@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Player } from '@/hooks/usePlayer';
 import type { Song } from '@/lib/types';
 import { CloseIcon, ExpandIcon, NextIcon, PrevIcon } from './Icons';
@@ -43,23 +43,35 @@ function Wave({ side }: { side: 'left' | 'right' }) {
   );
 }
 
+function formatTime(seconds: number) {
+  const safe = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+}
+
 /**
  * 지도에서 누른 앨범이 화면 가운데로 날아와 양옆에 음파가 나오는 미리듣기.
- * 물결은 정해진 움직임이고, 앨범 둘레의 선이 재생 위치다.
+ * 앨범 둘레의 선은 재생 위치이며 아래 탐색 바로 30초 구간을 이동한다.
  */
 export default function FocusPlayer({ song, color, player, center, from, leaving, onExpand, onStop, onNavigate, canNavigate }: Props) {
   const art = useRef<HTMLButtonElement>(null);
-  const { getTime, playing } = player;
+  const { getTime, seekTo, playing } = player;
+  const [clock, setClock] = useState(() => getTime());
+  const duration = Number.isFinite(clock.duration) && clock.duration > 0 ? clock.duration : 30;
+  const time = Math.min(clock.time, duration);
 
   useEffect(() => {
     let frame = 0;
     const tick = () => {
-      const { time, duration } = getTime();
-      art.current?.style.setProperty('--p', `${Math.min(100, (time / duration) * 100)}%`);
+      const next = getTime();
+      art.current?.style.setProperty('--p', `${Math.min(100, (next.time / next.duration) * 100)}%`);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    const timer = window.setInterval(() => setClock(getTime()), 160);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearInterval(timer);
+    };
   }, [getTime]);
 
   return (
@@ -81,6 +93,23 @@ export default function FocusPlayer({ song, color, player, center, from, leaving
       </div>
       <div className="focus-title">
         <p><b>{song.title}</b><span>{song.artist}</span></p>
+        <div className="focus-seek" style={{ '--seek': `${(time / duration) * 100}%` } as CSSProperties}>
+          <span className="focus-time" aria-label="현재 재생 시간">{formatTime(time)}</span>
+          <input
+            type="range"
+            min={0}
+            max={duration}
+            step={0.1}
+            value={time}
+            aria-label="미리듣기 재생 위치"
+            onChange={(event) => {
+              const next = Number(event.currentTarget.value);
+              seekTo(next);
+              setClock((current) => ({ ...current, time: next }));
+            }}
+          />
+          <span className="focus-time" aria-label="미리듣기 전체 시간">{formatTime(duration)}</span>
+        </div>
         <button type="button" onClick={onStop} aria-label="미리듣기 멈추기"><CloseIcon /></button>
       </div>
     </div>
