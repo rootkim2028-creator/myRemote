@@ -12,7 +12,7 @@
       "root": "backend",
       "framework": "fastapi",
       "entrypoint": "main:app",
-      "buildCommand": "mkdir -p shared && cp ../web/src/data/spaces.ts ../dropin_memo_policy.md shared/"
+      "buildCommand": "mkdir -p shared && cp ../web/src/data/spaces.ts ../web/src/data/boundaries.json ../dropin_memo_policy.md shared/"
     }
   },
   "rewrites": [

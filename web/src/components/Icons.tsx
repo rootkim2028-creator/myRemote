@@ -16,3 +16,15 @@ export const ExpandIcon = () => <svg {...base} {...line} strokeWidth={2.4}><path
 export const SearchIcon = () => <svg {...base} {...line}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
 export const PersonIcon = () => <svg {...base} {...line}><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-3.6 4.4-5 8-5s6.500 1.4 8 5" /></svg>;
 export const CameraIcon = () => <svg {...base} {...line}><path d="M3 8a2 2 0 0 1 2-2h2.5L9 4h6l1.5 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /><circle cx="12" cy="12.5" r="3.5" /></svg>;
+export const PinIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 21s-6.5-5.4-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21Z" />
+    <circle cx="12" cy="10.5" r="2.3" />
+  </svg>
+);
+export const LocateIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+    <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+  </svg>
+);

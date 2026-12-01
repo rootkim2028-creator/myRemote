@@ -6,7 +6,9 @@ import { authMessage, useAuth } from '@/hooks/useAuth';
 import { useDrops } from '@/hooks/useDrops';
 import { useFeed } from '@/hooks/useFeed';
 import { useLibrary } from '@/hooks/useLibrary';
+import { useLocation } from '@/hooks/useLocation';
 import { usePlayer } from '@/hooks/usePlayer';
+import { clampToRing, pointInRing } from '@/lib/geo';
 import { computeMood, djLine, WINDOW_MS } from '@/lib/mood';
 import { dotColor, MOODS, MOOD_IDS, NEUTRAL_COLOR } from '@/lib/moods';
 import { buildPicks } from '@/lib/picks';
@@ -15,11 +17,13 @@ import type { MoodId, Song } from '@/lib/types';
 import type { Level } from '@/lib/zoom';
 import Avatar from './Avatar';
 import Compose from './Compose';
-import { BookmarkIcon, OverviewIcon, PauseIcon, PlayIcon, PlusIcon, PrevIcon, TargetIcon } from './Icons';
+import { BookmarkIcon, LocateIcon, OverviewIcon, PauseIcon, PlayIcon, PlusIcon, PrevIcon, TargetIcon } from './Icons';
 import FocusPlayer from './FocusPlayer';
+import LocationSheet from './LocationSheet';
 import LoginSheet from './LoginSheet';
 import MapView from './map/MapView';
 import type { Camera } from './map/types';
+import PlacementPanel from './PlacementPanel';
 import ProfileForm from './ProfileForm';
 import ProfilePage from './ProfilePage';
 import Progress from './Progress';
@@ -32,6 +36,7 @@ import WeatherSwitch from './WeatherSwitch';
 
 const TOP_INSET = 176; // 로고·공간 칩·뱃지가 지도를 가리는 높이
 const LOW_SHEET = 172; // 목록 없이 DJ 문장과 버튼만 보이는 높이
+const LOCATION_ASKED = 'dropin:location-asked'; // 위치 안내를 한 번 보여줬는지
 
 /** 로그인 창에 보여줄 이유 */
 const LOGIN_REASON: Record<Intent['type'], string> = {
@@ -49,7 +54,12 @@ const subscribeResize = (callback: () => void) => {
 };
 
 export default function App() {
-  const { drops: ownDrops, songs: ownSongs, local, discover, placeOf, addDrop, removeDrop, retryReview } = useDrops();
+  const { drops: ownDrops, songs: ownSongs, local, discover, placeOf, addDrop, removeDrop, retryReview, setPin } = useDrops();
+  const location = useLocation();
+  /** 위치 안내 창. drop: 노래를 남기려다 열림 */
+  const [locationAsk, setLocationAsk] = useState<'welcome' | 'drop' | 'locate' | null>(null);
+  /** 남긴 노래의 핀 놓을 자리를 고르는 중. message는 남긴 뒤 알림 */
+  const [placing, setPlacing] = useState<{ dropId: string; spaceId: string; pin: [number, number]; blocked: number; message: string } | null>(null);
   // Google 로그인을 하고 돌아온 경우: 보던 곳에서 시작한다
   const [resume] = useState(readResume);
   const [profileOpen, setProfileOpen] = useState(resume?.profileOpen ?? false);
@@ -229,6 +239,7 @@ export default function App() {
   /** 앨범을 가운데로 가져와 미리듣기 */
   const listen = (dropId: string, element?: Element | null) => {
     rememberDrop(dropId);
+    setSnap('low'); // 듣는 동안에는 지도와 앨범이 보이게 아래 시트를 접는다
     setFocus({ dropId, from: pointOf(element ?? balloonArt(dropId)), leaving: false });
     if (!player.isOn(dropId)) play(dropId);
   };
@@ -262,7 +273,6 @@ export default function App() {
     if (!ids.length) return notify('미리들을 수 있는 곡이 없어요');
     player.stop();
     setQueue(ids);
-    setSnap('half');
     listen(ids[0]);
   };
 
@@ -300,6 +310,8 @@ export default function App() {
     switch (intent.type) {
       case 'compose':
         setQueue(null);
+        // 위치를 허용해야 노래를 남길 수 있다
+        if (location.status !== 'on') return setLocationAsk('drop');
         return setComposing(true);
       case 'profile':
         return setProfileOpen(true);
@@ -328,6 +340,42 @@ export default function App() {
   };
 
   const openCompose = () => requireLogin({ type: 'compose' });
+
+  // 가입(닉네임 설정)을 마친 사람에게 한 번 위치를 안내한다
+  const [welcomed, setWelcomed] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem(LOCATION_ASKED));
+    } catch {
+      return false;
+    }
+  });
+  const locationSheet = locationAsk ?? (!welcomed && auth.status === 'ready' && location.checked && location.undecided ? 'welcome' : null);
+
+  /** 위치 안내 창을 닫는다. 위치를 켰으면 하려던 일을 이어서 한다 */
+  const closeLocationAsk = () => {
+    setLocationAsk(null);
+    if (auth.status === 'ready') {
+      setWelcomed(true);
+      try {
+        localStorage.setItem(LOCATION_ASKED, '1');
+      } catch {}
+    }
+    if (location.status !== 'on' || !location.position) return;
+    if (locationAsk === 'drop') setComposing(true);
+    else if (locationAsk === 'locate') showMe(location.position);
+  };
+
+  /** 지도를 내 위치로. 학교 안이면 그 학교의 앨범이 보이게 들어간다 */
+  function showMe(position: [number, number]) {
+    const school = SPACES.find((s) => pointInRing(position, s.boundary));
+    const next: Level = school ? 'inside' : 'mood';
+    if (school) setSpaceId(school.id);
+    setLevel(next);
+    setCamera((c) => ({ spaceId: school?.id ?? spaceId, level: next, nonce: c.nonce + 1, center: position }));
+    setSnap('low');
+    setFocus(null);
+    setQueue(null);
+  }
 
   // 로그인하고 돌아오면 누르려던 일을 한 번 이어서 한다 (처음 가입이면 닉네임을 정한 뒤)
   const pending = useRef(resume?.intent ?? null);
@@ -399,6 +447,7 @@ export default function App() {
   };
 
   const submit = (song: Song, moods: MoodId[], memo: string) => {
+    if (location.status !== 'on') return setLocationAsk('drop'); // 작성하는 동안 위치를 끈 경우
     player.stop();
     setQueue(null);
     // 로그인했으면 모두에게 보이게 올리고, 로그인 설정이나 표가 없는 환경에서는 브라우저에 저장한다
@@ -408,16 +457,37 @@ export default function App() {
     const after = computeMood([...drops.filter((d) => d.spaceId === space.id), drop], drop.createdAt);
     setNow(drop.createdAt);
     setComposing(false);
-    go(space.id, 'inside'); // 새 풍선이 떠오르는 것이 보이게
-    setFreshId(drop.id);
-    notify(after.badge === mood.badge ? '드랍했어요' : `이 공간이 '${after.badge}' 무드가 됐어요`, drop.id);
+    go(space.id, 'inside');
+    // 이어서 핀 놓을 자리를 고른다. 내가 이 학교 안에 있으면 내 위치에서, 아니면 학교 가운데에서 시작한다
+    const mine = location.position && pointInRing(location.position, space.boundary) ? location.position : clampToRing(space.middle, space.boundary).point;
+    setCamera((c) => ({ spaceId: space.id, level: 'inside', nonce: c.nonce + 1, center: mine }));
+    setToast(null);
+    setPlacing({ dropId: drop.id, spaceId: space.id, pin: mine, blocked: 0, message: after.badge === mood.badge ? '드랍했어요' : `이 공간이 '${after.badge}' 무드가 됐어요` });
   };
 
+  const movePin = useCallback((pin: [number, number], outside: boolean) =>
+    // blocked는 밖으로 나간 동안 1. 나갈 때 한 번만 흔들린다
+    setPlacing((p) => p && { ...p, pin, blocked: outside ? 1 : 0 }), []);
+
+  const confirmPin = () => {
+    if (!placing) return;
+    const pin: [number, number] = [+placing.pin[0].toFixed(6), +placing.pin[1].toFixed(6)];
+    if (isShared(placing.dropId)) feed.setPin(placing.dropId, pin);
+    else setPin(placing.dropId, pin);
+    setPlacing(null);
+    setFreshId(placing.dropId); // 놓은 자리에서 앨범이 떠오른다
+    notify(placing.message, placing.dropId);
+  };
+  // 올리기가 거절돼 드랍이 사라지면 고르기도 끝낸다
+  const placingNow = placing && drops.some((d) => d.id === placing.dropId) ? placing : null;
+  const placingSpace = placingNow && SPACES.find((s) => s.id === placingNow.spaceId)!;
+  const myPin = location.position ? { position: location.position, photo: auth.photo } : null;
+
   return (
-    <main className={`app ${focusDrop ? 'listening' : ''}`} ref={appRef} style={{ '--mood': mood.color, '--mood2': mood.color2, '--sheet': `${sheetInset}px` } as CSSProperties}>
+    <main className={`app ${focusDrop ? 'listening' : ''} ${placingNow ? 'placing' : ''}`} ref={appRef} style={{ '--mood': mood.color, '--mood2': mood.color2, '--sheet': `${sheetInset}px` } as CSSProperties}>
       <div className="map-layer">
         <MapView spaces={spaces} dongs={dongs} spaceId={spaceId} level={level} camera={camera} insets={insets} size={size} drops={here.drops} songs={songs}
-          playingId={playingId} freshId={freshId} awayId={focusDrop ? focusDrop.id : null} onTap={listen} onBlank={stopListening} onGo={go} onLevel={changeLevel} onLook={look} />
+          playingId={playingId} freshId={freshId} awayId={focusDrop ? focusDrop.id : null} me={myPin} placing={placingNow} onPlace={movePin} onTap={placingNow ? () => {} : listen} onBlank={stopListening} onGo={go} onLevel={changeLevel} onLook={look} />
       </div>
       {/* 기본 확대에서는 화면 전체에 현재 공간의 무드 색을 입힌다 */}
       <div className={`wash ${level === 'mood' ? 'on' : ''}`} />
@@ -425,6 +495,15 @@ export default function App() {
       <button type="button" className="map-button" style={{ bottom: sheetInset + 6 }} onClick={() => go(spaceId, level === 'mood' ? 'far' : 'mood')}>
         {level === 'far' ? <TargetIcon /> : <OverviewIcon />}
         {level === 'inside' ? '무드 보기' : level === 'mood' ? '전체 지도' : '이 공간'}
+      </button>
+
+      <button type="button" className="map-button locate-button" style={{ bottom: sheetInset + 48 }} aria-label="내 위치 보기"
+        onClick={() => {
+          if (location.status === 'on' && location.position) return showMe(location.position);
+          if (location.status !== 'denied') location.start();
+          setLocationAsk('locate');
+        }}>
+        <LocateIcon />
       </button>
 
       <header className="top">
@@ -613,6 +692,15 @@ export default function App() {
         <LoginSheet auth={auth} reason={LOGIN_REASON[asking.type]} onClose={() => setAsking(null)}
           onStart={() => saveResume({ spaceId, level, cardId, profileOpen, intent: asking })} />
       )}
+      {placingNow && placingSpace && (
+        <PlacementPanel place={placingSpace.name} blocked={placingNow.blocked} onConfirm={confirmPin}
+          onUseMine={location.position && pointInRing(location.position, placingSpace.boundary) ? () => {
+            const mine = location.position!;
+            movePin(mine, false);
+            setCamera((c) => ({ spaceId: placingSpace.id, level: 'inside', nonce: c.nonce + 1, center: mine }));
+          } : undefined} />
+      )}
+      {locationSheet && <LocationSheet location={location} forDrop={locationSheet !== 'welcome'} onClose={closeLocationAsk} />}
       {toast && <div className="toast" role="status">{toast.message}
         {toast.dropId && <button className="toast-action" onClick={() => openCard(toast.dropId!)}>내 드랍 보기</button>}
       </div>}

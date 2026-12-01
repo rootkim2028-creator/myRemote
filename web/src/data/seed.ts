@@ -7,22 +7,11 @@ type Row = [songKey: string, nick: string, moods: MoodId[], memo: string, hoursA
 
 // 동국대·고려대·건국대는 한 무드에 치우치게(뱃지 확인용), 나머지는 여러 무드를 골고루 둔다
 const ROWS: Record<string, Row[]> = {
+  // 동국대는 실제 가입자의 기록을 받기 시작해 예시를 3곡만 남긴다. 무드 뱃지는 최근 24시간에 5곡·3명이 되어야 붙는다
   dgu: [
-    ['sweater', '학식러', ['dawn'], '도서관 불 끄기 전 한 곡', 1, [6, 0, 1, 1]],
-    ['nell', '학식러', ['calm'], '팔정도 벤치', 3, [0, 8, 4, 3]],
-    ['beautiful', '공강러', ['lonely'], '도서관 앞 혼자', 4, [11, 11, 6, 4]],
-    ['willlove', '열람실', ['dawn'], '', 5, [6, 9, 7, 4]],
-    ['tomboy-hyukoh', '신입생', ['dawn'], '도서관 3층 구석', 6, [8, 2, 11, 1]],
-    ['she', '통학러', ['dawn'], '도서관 나오는 길에', 7, [2, 3, 7, 8]],
-    ['paris', '복학생', ['dawn'], '불 꺼진 강의실', 8, [10, 9, 9, 1]],
-    ['universe', '신입생', ['dawn'], '새벽에 생각 많아짐', 10, [4, 3, 3, 11]],
-    ['lilac', '새내기', ['dawn'], '밤공기 좋다', 11, [0, 1, 4, 6]],
-    ['night-letter', '밤산책러', ['dawn'], '창밖에 비', 13, [7, 3, 0, 0]],
-    ['oneoh5', '밤산책러', ['dawn'], '한 시 오 분', 15, [2, 4, 5, 8]],
-    ['lovers', '대출왕', ['dawn'], '아직 안 자', 16, [9, 2, 1, 5]],
-    ['snooze', '통학러', ['dawn'], '새벽 과제 친구', 17, [2, 7, 5, 10]],
-    ['bestpart', '공강러', ['calm'], '남산 보면서', 18, [11, 11, 8, 9]],
-    ['love-poem', '복학생', ['comfort'], '친구랑 한 잔', 20, [2, 9, 0, 0]],
+    ['sweater', '학식러', ['energy'], '도서관 불 끄기 전 한 곡', 1, [6, 0, 1, 1]],
+    ['beautiful', '공강러', ['energy'], '도서관 앞 혼자', 4, [11, 11, 6, 4]],
+    ['tomboy-hyukoh', '신입생', ['energy'], '도서관 3층 구석', 6, [8, 2, 11, 1]],
   ],
   hanyang: [
     ['electricfeel', '졸업반', ['dream'], '몽글몽글', 2, [11, 1, 7, 12]],
@@ -200,6 +189,7 @@ export function seedDrops(now: number): Drop[] {
 /** 순번으로 만들던 예전 ID(seed-dgu-0)를 지금 ID로 바꾼다. 다른 ID는 그대로 돌려준다 */
 export function currentSeedId(id: string): string {
   const old = /^seed-([a-z]+)-(\d+)$/.exec(id);
-  const row = old && ROWS[old[1]]?.[Number(old[2])];
+  // 동국대는 예시 곡을 바꿔, 예전 순번으로는 같은 곡을 찾을 수 없다
+  const row = old && old[1] !== 'dgu' && ROWS[old[1]]?.[Number(old[2])];
   return row ? `seed-${old![1]}-${row[0]}` : id;
 }

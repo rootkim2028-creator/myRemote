@@ -16,7 +16,7 @@ import picks
 import song_table
 from library import SONG_ID
 from memo_rules import MEMO_LIMIT, check_memo, has_direct_crisis_expression, memo_units
-from spaces import space_name
+from spaces import inside_space, space_name
 from supabase_api import ApiError, call, current_user
 
 log = logging.getLogger("uvicorn.error")
@@ -31,7 +31,13 @@ MAX_PAGES = 20
 WINDOW = timedelta(minutes=10)
 MAX_IN_WINDOW = 10  # 한 사람이 10분에 남길 수 있는 드랍 (시작값)
 MAX_SAME_MEMO = 3  # 같은 문구를 10분 안에 3번째 남기면 막는다 (운영 기준)
-COLUMNS = "id,user_id,space_id,song,moods,memo,memo_status,crisis,created_at,profiles(nickname)"
+BASE_COLUMNS = "id,user_id,space_id,song,moods,memo,memo_status,crisis,created_at,profiles(nickname)"
+COLUMNS = f"{BASE_COLUMNS},lng,lat"  # 핀 위치는 005_drop_pins.sql을 실행해야 있다
+
+
+class Pin(BaseModel):
+    lng: float = Field(ge=124, le=132)
+    lat: float = Field(ge=33, le=39)
 
 
 class NewDrop(BaseModel):
@@ -52,7 +58,14 @@ async def optional_user(authorization: str = Header(default="")) -> dict | None:
         raise
 
 
+def _no_pins(response) -> bool:
+    """핀 위치 칸을 아직 만들지 않아 난 오류인지."""
+    return response.status_code == 400 and ("42703" in response.text or "PGRST204" in response.text)
+
+
 def _checked(response):
+    if _no_pins(response):
+        raise ApiError(503, "PINS_NOT_READY")
     if response.status_code == 404:  # 표나 함수가 아직 없음
         raise ApiError(503, "DB_NOT_READY")
     if response.status_code == 409:
@@ -64,7 +77,10 @@ def _checked(response):
 
 
 async def _rows(**params) -> list[dict]:
-    return _checked(await call("GET", "/rest/v1/drops", params={"select": COLUMNS, **params})).json()
+    response = await call("GET", "/rest/v1/drops", params={"select": COLUMNS, **params})
+    if _no_pins(response):
+        response = await call("GET", "/rest/v1/drops", params={"select": BASE_COLUMNS, **params})
+    return _checked(response).json()
 
 
 def _public(row: dict, viewer: str | None) -> dict:
@@ -83,6 +99,7 @@ def _public(row: dict, viewer: str | None) -> dict:
         "memoReview": review,
         "createdAt": int(datetime.fromisoformat(row["created_at"]).timestamp() * 1000),
         "mine": mine,
+        "pin": [row["lng"], row["lat"]] if row.get("lng") is not None else None,
     }
 
 
@@ -176,6 +193,16 @@ async def _own(drop_id: str, user_id: str) -> dict:
     if not rows:
         raise ApiError(404, "DROP_NOT_FOUND")
     return rows[0]
+
+
+@router.put("/{drop_id}/pin", summary="내 드랍의 핀 위치 정하기")
+async def move_pin(drop_id: str, pin: Pin, user: dict = Depends(current_user)):
+    row = await _own(drop_id, user["id"])
+    if not inside_space(row["space_id"], pin.lng, pin.lat):
+        raise ApiError(400, "PIN_OUTSIDE")
+    _checked(await call("PATCH", "/rest/v1/drops", params={"id": f"eq.{drop_id}", "user_id": f"eq.{user['id']}"},
+                        json={"lng": round(pin.lng, 6), "lat": round(pin.lat, 6)}))
+    return {"drop": _public(await _own(drop_id, user["id"]), user["id"])}
 
 
 @router.post("/{drop_id}/review", summary="한줄평 다시 확인")

@@ -557,6 +557,90 @@ legend { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
 .field p { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
 .field input { width: 100%; }
 
+/* ── 내 위치 ── */
+.locate-button { width: 34px; padding: 0; justify-content: center; }
+.me-pin { position: relative; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+/* 요소의 아래 끝이 실제 위치. 물결은 그 점에서 바닥에 퍼진다 */
+.me-ripple { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; }
+.me-ripple i { position: absolute; left: -26px; top: -11px; width: 52px; height: 22px; border-radius: 50%; border: 1.5px solid #4c8dff; background: rgb(76 141 255 / 0.22); animation: me-ripple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.me-ripple i + i { animation-delay: 1.2s; }
+.me-body { position: relative; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; animation: pin-fall 0.75s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
+.me-label { margin-bottom: 5px; padding: 3px 9px; border-radius: 99px; background: #4c8dff; color: #fff; font-size: 11px; font-weight: 600; line-height: 15px; white-space: nowrap; box-shadow: 0 5px 14px rgb(76 141 255 / 0.45); }
+.me-head { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; background: linear-gradient(145deg, #7fb0ff, #2f6fe8); box-shadow: 0 0 0 3px rgb(76 141 255 / 0.45), 0 8px 18px rgb(0 0 0 / 0.45); overflow: hidden; }
+.me-head img { width: 100%; height: 100%; object-fit: cover; }
+.me-head i { width: 9px; height: 9px; border-radius: 50%; background: #fff; }
+.me-tail { width: 10px; height: 10px; margin: -4px 0 2px; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.me-body { animation: pin-fall 0.75s cubic-bezier(0.3, 1.35, 0.5, 1) both, me-float 2.4s 0.75s ease-in-out infinite; }
+.me-dot { position: relative; width: 16px; height: 16px; pointer-events: none; animation: me-appear 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.me-dot i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid #fff; background: #4c8dff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.5); }
+.me-dot i::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 1.5px solid #4c8dff; background: rgb(76 141 255 / 0.2); animation: me-ripple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.me-dot .me-label { position: absolute; left: 21px; top: -2.5px; margin: 0; padding: 2px 7px; font-size: 10px; line-height: 15px; }
+@keyframes me-appear { from { opacity: 0; scale: 0.2; } }
+@keyframes me-ripple { from { transform: scale(0.35); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes me-float { 50% { translate: 0 -4px; } }
+@keyframes pin-fall { from { opacity: 0; transform: translateY(-46px) scale(0.7); } }
+
+/* ── 핀 놓기 ── */
+.place-pin { position: relative; display: flex; flex-direction: column; align-items: center; width: 76px; cursor: grab; touch-action: none; }
+.place-pin.dragging { cursor: grabbing; }
+.place-shadow { position: absolute; left: 50%; bottom: -5px; width: 34px; height: 11px; margin-left: -17px; border-radius: 50%; background: rgb(0 0 0 / 0.55); filter: blur(3px); transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s; }
+.place-ripple { position: absolute; left: 50%; bottom: -14px; width: 60px; height: 28px; margin-left: -30px; border-radius: 50%; border: 2px solid var(--c); opacity: 0; animation: place-ripple 0.9s ease-out; }
+.place-body { position: relative; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; transition: transform 0.28s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.place-body.enter { animation: pin-fall 0.7s 0.55s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
+.place-body.landed { animation: place-land 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.place-album { width: 62px; height: 62px; padding: 3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 70%, transparent), 0 0 26px color-mix(in srgb, var(--c) 80%, transparent), 0 10px 22px rgb(0 0 0 / 0.45); }
+.place-album img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; pointer-events: none; }
+.place-stem { width: 3px; height: 18px; margin-top: 3px; border-radius: 3px; background: linear-gradient(#fff, var(--c)); }
+.place-pin.dragging .place-body { transform: translateY(-18px) scale(1.12) rotate(-3deg); }
+.place-pin.dragging .place-shadow { transform: scale(0.6); opacity: 0.55; }
+.place-hint { position: absolute; bottom: calc(100% + 10px); padding: 5px 10px; border-radius: 99px; background: var(--text); color: var(--bg); font-size: 11.5px; font-weight: 500; line-height: 15px; white-space: nowrap; animation: place-hint 1.6s 1.2s ease-in-out infinite both; }
+@keyframes place-ripple { from { transform: scale(0.3); opacity: 0.95; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes place-land { 0% { transform: translateY(-18px) scale(1.1); } 45% { transform: translateY(0) scale(1.1, 0.9); } 70% { transform: translateY(-5px) scale(0.97, 1.04); } 100% { transform: none; } }
+@keyframes place-hint { 0% { opacity: 0; translate: 0 4px; } 20%, 80% { opacity: 1; translate: 0 0; } 50% { translate: 0 -4px; } 100% { opacity: 1; translate: 0 0; } }
+
+.placement { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding: 10px 20px max(18px, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -14px 40px rgb(0 0 0 / 0.4); text-align: center; animation: placement-up 0.55s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.placement-grip { width: 36px; height: 4px; border-radius: 4px; background: rgb(var(--ink-rgb) / 0.2); }
+.placement h2 { display: flex; align-items: center; gap: 7px; margin-top: 16px; font-size: 18px; font-weight: 600; }
+.placement h2 svg { width: 19px; height: 19px; color: var(--amber-text); animation: me-float 1.6s ease-in-out infinite; }
+.placement p { margin-top: 7px; font-size: 13px; line-height: 1.5; color: rgb(var(--ink-rgb) / 0.78); word-break: keep-all; }
+.placement p.blocked { color: var(--amber-text); font-weight: 500; animation: shake 0.4s ease-in-out; }
+.placement small { margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+.placement-actions { display: flex; gap: 8px; width: 100%; margin-top: 14px; }
+.placement-actions .primary { flex: 1; }
+.placement-mine { flex: none; display: flex; align-items: center; gap: 6px; padding: 0 15px; border-radius: var(--button-radius); border: 1px solid var(--line); background: var(--raised); font-size: 13.5px; font-weight: 500; }
+.placement-mine svg { width: 17px; height: 17px; }
+@keyframes placement-up { from { transform: translateY(105%); } }
+@keyframes shake { 25% { translate: -7px 0; } 50% { translate: 6px 0; } 75% { translate: -3px 0; } }
+/* 핀을 놓는 동안에는 지도와 아래 판만 남긴다 */
+.app .top, .app .sheet, .app .map-button { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s, bottom 0.3s; }
+.app.placing .top { transform: translateY(-24px); opacity: 0; visibility: hidden; transition: transform 0.45s, opacity 0.3s, visibility 0s 0.3s; }
+.app.placing .sheet { transform: translateY(105%); visibility: hidden; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.45s; }
+.app.placing .map-button { opacity: 0; pointer-events: none; }
+
+/* ── 위치 안내 창 ── */
+.location-box { text-align: center; }
+.location-art { position: relative; height: 96px; margin-bottom: 4px; }
+.location-art i { position: absolute; left: 50%; bottom: 8px; width: 92px; height: 34px; margin-left: -46px; border-radius: 50%; border: 1.5px solid #4c8dff; background: rgb(76 141 255 / 0.12); animation: me-ripple 2.7s ease-out infinite both; }
+.location-art i:nth-child(2) { animation-delay: 0.9s; }
+.location-art i:nth-child(3) { animation-delay: 1.8s; }
+.location-art-pin { position: absolute; left: 50%; bottom: 25px; width: 46px; height: 46px; margin-left: -23px; display: grid; place-items: center; border-radius: 50% 50% 50% 4px; rotate: -45deg; background: linear-gradient(145deg, #7fb0ff, #2f6fe8); box-shadow: 0 10px 24px rgb(76 141 255 / 0.5); animation: location-bounce 1.8s cubic-bezier(0.35, 0, 0.35, 1) infinite; }
+.location-art-pin span { width: 17px; height: 17px; border-radius: 50%; background: #fff; }
+.location-art.denied { filter: grayscale(1); opacity: 0.75; }
+.location-art.denied i, .location-art.denied .location-art-pin { animation: none; }
+.location-art.asking .location-art-pin { animation-duration: 0.9s; }
+.location-art.on .location-art-pin { animation: pin-fall 0.6s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes location-bounce { 0%, 100% { translate: 0 0; } 45% { translate: 0 -14px; } }
+.location-points { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 0; padding: 13px 14px; border-radius: 14px; background: rgb(var(--ink-rgb) / 0.06); list-style: none; text-align: left; font-size: 12.5px; line-height: 1.45; word-break: keep-all; }
+.location-points li { position: relative; padding-left: 14px; }
+.location-points li::before { content: ''; position: absolute; left: 0; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: #4c8dff; }
+.location-points b, .location-help b { font-weight: 600; }
+.location-help { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: rgb(var(--ink-rgb) / 0.06); text-align: left; font-size: 12px; line-height: 1.5; word-break: keep-all; }
+.location-help dt { font-weight: 600; }
+.location-help dd { margin: 1px 0 8px; color: var(--muted); }
+.location-help dd:last-child { margin-bottom: 0; }
+.location-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.location-actions .primary { width: 100%; }
+
 @media (prefers-reduced-motion: reduce) {
-  .balloon-body, .balloon.fresh, .spot-stack::before, .spot-album, .spot-name, .spot-pick, .spot-dots i.on::after, .screen, .screen.reveal, .screen.reveal .card-art, .focus *, .wave i, .toast, .card-art.playing img { animation: none; }
+  .balloon-body, .balloon.fresh, .me-body, .me-ripple i, .me-dot, .me-dot i::after, .place-body, .place-ripple, .place-hint, .placement, .placement h2 svg, .placement p.blocked, .location-art i, .location-art-pin, .spot-stack::before, .spot-album, .spot-name, .spot-pick, .spot-dots i.on::after, .screen, .screen.reveal, .screen.reveal .card-art, .focus *, .wave i, .toast, .card-art.playing img { animation: none; }
 }

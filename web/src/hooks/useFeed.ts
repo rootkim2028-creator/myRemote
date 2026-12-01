@@ -12,7 +12,7 @@ const REFRESH_MS = 30_000;
 const NO_COUNTS: Record<string, number[]> = {}; // 화면을 그릴 때마다 새 값이 되지 않게
 const NO_PICKS: Record<string, ServerPicks> = {};
 
-type ServerDrop = Omit<Drop, 'songId' | 'reactions' | 'memoReview'> & { song: Song; memoReview: Drop['memoReview'] | null };
+type ServerDrop = Omit<Drop, 'songId' | 'reactions' | 'memoReview' | 'pin'> & { song: Song; memoReview: Drop['memoReview'] | null; pin?: [number, number] | null };
 type SharedDrop = Drop & { song: Song };
 
 interface Loaded {
@@ -30,11 +30,13 @@ const MESSAGES: Record<string, string> = {
   MEMO_REPEAT: '같은 한줄평은 잠시 뒤에 남길 수 있어요.',
   TOO_MANY_DROPS: '짧은 시간에 많이 남겼어요. 10분 뒤에 다시 해주세요.',
   SONG_NOT_FOUND: '이 곡은 남길 수 없어요. 다른 곡을 골라주세요.',
+  PIN_OUTSIDE: '학교 안에만 핀을 놓을 수 있어요.',
+  PINS_NOT_READY: '노래는 남겼지만, 핀 위치를 저장할 준비가 아직 안 됐어요.',
   LOGIN_REQUIRED: '다시 로그인해 주세요.',
 };
 
-const fromServer = ({ song, memoReview, ...drop }: ServerDrop): SharedDrop =>
-  ({ ...drop, song, songId: song.id, memoReview: memoReview ?? undefined, reactions: [0, 0, 0, 0] });
+const fromServer = ({ song, memoReview, pin, ...drop }: ServerDrop): SharedDrop =>
+  ({ ...drop, song, songId: song.id, memoReview: memoReview ?? undefined, pin: pin ?? undefined, reactions: [0, 0, 0, 0] });
 const code = (error: unknown) => (error as { code?: string }).code ?? '';
 
 export function useFeed(status: AuthStatus, userId: string | null, notify: (message: string) => void) {
@@ -47,6 +49,9 @@ export function useFeed(status: AuthStatus, userId: string | null, notify: (mess
   const [added, setAdded] = useState<SharedDrop[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
   const warned = useRef(false);
+  // 방금 놓은 핀. 올리는 중인 드랍은 다 올라간 뒤에 핀을 저장한다
+  const [pins, setPins] = useState<Record<string, [number, number]>>({});
+  const uploads = useRef(new Map<string, Promise<boolean>>());
   const waiting = status === 'loading';
 
   useEffect(() => {
@@ -90,8 +95,10 @@ export function useFeed(status: AuthStatus, userId: string | null, notify: (mess
     if (!shared) return [];
     // 계정이 바뀐 직후에는 '내 드랍' 표시를 지운다
     const server = (loaded?.drops ?? []).map((d) => (loaded!.userId === userId ? d : { ...d, mine: false }));
-    return [...server.filter((d) => !added.some((a) => a.id === d.id)), ...added].filter((d) => !removed.includes(d.id));
-  }, [shared, loaded, userId, added, removed]);
+    return [...server.filter((d) => !added.some((a) => a.id === d.id)), ...added]
+      .filter((d) => !removed.includes(d.id))
+      .map((d) => (pins[d.id] ? { ...d, pin: pins[d.id] } : d));
+  }, [shared, loaded, userId, added, removed, pins]);
   const songs = useMemo(() => drops.map((d) => d.song), [drops]);
   const counts = loaded && loaded.userId === userId ? loaded.counts : NO_COUNTS;
   const ready = !shared || failed || loaded?.userId === userId;
@@ -105,17 +112,34 @@ export function useFeed(status: AuthStatus, userId: string | null, notify: (mess
       createdAt: Date.now(), reactions: [0, 0, 0, 0], mine: true,
     };
     setAdded((list) => [...list, drop]);
-    accountApi<{ drop: ServerDrop }>('/api/drops', {
+    const upload = accountApi<{ drop: ServerDrop }>('/api/drops', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: drop.id, spaceId, songId: song.id, moods, memo }),
     }).then(({ drop: saved }) => {
       setAdded((list) => list.map((d) => (d.id === saved.id ? fromServer(saved) : d)));
       refresh();
+      return true;
     }).catch((error) => {
       setAdded((list) => list.filter((d) => d.id !== drop.id));
       notify(MESSAGES[code(error)] ?? '드랍을 올리지 못했어요. 다시 해주세요.');
+      return false;
     });
+    uploads.current.set(drop.id, upload);
     return drop;
+  };
+
+  const setPin = (id: string, pin: [number, number]) => {
+    setPins((all) => ({ ...all, [id]: pin }));
+    void (uploads.current.get(id) ?? Promise.resolve(true)).then(async (uploaded) => {
+      if (!uploaded) return;
+      try {
+        await accountApi(`/api/drops/${id}/pin`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lng: pin[0], lat: pin[1] }) });
+        refresh();
+      } catch (error) {
+        setPins((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)));
+        notify(MESSAGES[code(error)] ?? '핀 위치를 저장하지 못했어요.');
+      }
+    });
   };
 
   const remove = (id: string) => {
@@ -136,5 +160,5 @@ export function useFeed(status: AuthStatus, userId: string | null, notify: (mess
       .catch(() => notify('다시 확인하지 못했어요.'));
   };
 
-  return { shared, ready, drops, songs, counts, picks, add, remove, retryReview };
+  return { shared, ready, drops, songs, counts, picks, add, remove, retryReview, setPin };
 }

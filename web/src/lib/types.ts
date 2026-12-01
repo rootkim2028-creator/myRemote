@@ -47,6 +47,8 @@ export interface Drop {
     crisis?: boolean;
   };
   createdAt: number;
+  /** 지도에서 직접 놓은 핀 위치 [경도, 위도]. 없으면 화면이 자리를 정한다 */
+  pin?: [number, number];
   /** EMOJI 순서대로의 반응 수 (내 반응 제외) */
   reactions: number[];
   mine: boolean;

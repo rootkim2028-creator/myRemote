@@ -72,3 +72,35 @@ export function spotsInBoundary(center: [number, number], ring: [number, number]
   return chosen;
 }
 
+
+/**
+ * 점을 장소 안으로 데려온다. 안이면 그대로, 밖이면 가장 가까운 경계에서 몇 m 안쪽.
+ * 학교 밖으로 끌어도 핀이 경계를 따라 움직인다.
+ */
+export function clampToRing(point: [number, number], ring: [number, number][]): { point: [number, number]; outside: boolean } {
+  if (pointInRing(point, ring)) return { point, outside: false };
+  const scale = Math.cos((point[1] * Math.PI) / 180);
+  // 누른 점을 원점으로 둔 거리(m) 좌표
+  const local = ring.map(([x, y]) => [(x - point[0]) * METERS_PER_DEGREE * scale, (y - point[1]) * METERS_PER_DEGREE]);
+  let best = { distance: Infinity, x: 0, y: 0 };
+  for (let i = 0, j = local.length - 1; i < local.length; j = i++) {
+    const [ax, ay] = local[j];
+    const dx = local[i][0] - ax;
+    const dy = local[i][1] - ay;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+    const x = ax + t * dx;
+    const y = ay + t * dy;
+    const distance = Math.hypot(x, y);
+    if (distance < best.distance) best = { distance, x, y };
+  }
+  const edge = offset(point, best.x, best.y);
+  // 경계선 위의 점에서 안쪽 방향을 찾는다
+  for (const step of [4, 9, 18]) {
+    for (let turn = 0; turn < 16; turn++) {
+      const angle = (turn * Math.PI) / 8;
+      const inner = offset(edge, step * Math.cos(angle), step * Math.sin(angle));
+      if (pointInRing(inner, ring)) return { point: inner, outside: true };
+    }
+  }
+  return { point: edge, outside: true };
+}

@@ -4,11 +4,14 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Layer, Marker, Source, type MapRef } from 'react-map-gl/mapbox';
 import { BOUNDARY_ATTRIBUTION, SPACES } from '@/data/spaces';
-import { offset, pointInRing, spotsInBoundary } from '@/lib/geo';
+import { clampToRing, offset, pointInRing, spotsInBoundary } from '@/lib/geo';
+import { MOODS, NEUTRAL_COLOR } from '@/lib/moods';
 import { useTheme } from '@/lib/theme';
 import { cardNearness, insideWidth, levelForWidth, metersPerPixel, VIEW, zoomForWidth } from '@/lib/zoom';
 import Balloon from './Balloon';
 import MoodSpot from './MoodSpot';
+import MyPin from './MyPin';
+import PlacePin from './PlacePin';
 import { dropinLightStyle, dropinStyle } from './style';
 import type { MapViewProps } from './types';
 
@@ -42,13 +45,37 @@ function overview() {
 }
 
 export default function MapboxView(props: MapViewProps & { token: string; onFail: () => void }) {
-  const { spaces, dongs, spaceId, level, camera, insets, size, drops, songs, playingId, freshId, awayId, onTap, onBlank, onGo, onLevel, onLook, token, onFail } = props;
+  const { spaces, dongs, spaceId, level, camera, insets, size, drops, songs, playingId, freshId, awayId, onTap, onBlank, onGo, onLevel, onLook, token, onFail, me, placing, onPlace } = props;
   const mapRef = useRef<MapRef>(null);
   const light = useTheme() === 'light';
   const [ready, setReady] = useState(false);
   // 지금 학교의 앨범 카드는 가까이 볼수록 커진다. 크기는 CSS 값(--near)으로 바로 넘겨 화면을 다시 그리지 않는다
   const [close, setClose] = useState(true); // 큰 카드의 글자를 보여줄 만큼 가까운지
   const { space } = spaces.find((s) => s.space.id === spaceId)!;
+  const [dragging, setDragging] = useState(false);
+  const [landed, setLanded] = useState(0); // 핀을 놓은 횟수 (내려앉는 동작용)
+  const [placingId, setPlacingId] = useState<string>();
+  if (placingId !== placing?.dropId) {
+    setPlacingId(placing?.dropId);
+    setLanded(0);
+  }
+  const placingSpace = placing && SPACES.find((s) => s.id === placing.spaceId);
+  const placingDrop = placing && drops.find((d) => d.id === placing.dropId);
+  // 앨범 카드나 내 위치에 놓인 노래를 가리지 않게, 그때는 내 위치를 작게 보여준다
+  const compactMe = Boolean(me) && (level !== 'inside' || Boolean(placing) || drops.some((d) => d.pin
+    && Math.hypot((d.pin[0] - me!.position[0]) * METERS_PER_DEGREE * LNG_SCALE, (d.pin[1] - me!.position[1]) * METERS_PER_DEGREE) < 30));
+  // 핀을 학교 안으로 데려와 옮긴다
+  const movePin = (lng: number, lat: number) => {
+    if (!placingSpace) return;
+    const { point, outside } = clampToRing([lng, lat], placingSpace.boundary);
+    onPlace(point, outside);
+  };
+  // 핀을 놓는 동안 학교 밖을 어둡게 덮는다 (세상 전체에서 학교 모양을 뺀 면)
+  const mask = useMemo(() => placingSpace && ({
+    type: 'Feature' as const,
+    properties: {},
+    geometry: { type: 'Polygon' as const, coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], [...placingSpace.boundary, placingSpace.boundary[0]]] },
+  }), [placingSpace]);
   // 지도 글자도 앱 글꼴로 그린다
   const [font] = useState(() => getComputedStyle(document.body).fontFamily);
 
@@ -58,7 +85,7 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
     const all = overview();
     const meters = camera.level === 'far' ? all.width : camera.level === 'mood' ? VIEW.mood : insideWidth(target);
     mapRef.current?.flyTo({
-      center: camera.level === 'far' ? all.center : camera.level === 'mood' ? target.middle : target.center,
+      center: camera.center ?? (camera.level === 'far' ? all.center : camera.level === 'mood' ? target.middle : target.center),
       zoom: zoomForWidth(meters, LAT, size.width),
       padding: { ...insets[camera.level], left: 0, right: 0 },
       duration: 1100,
@@ -116,6 +143,10 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
       onClick={(event) => {
         // 풍선 같은 표시를 누른 것은 지도 누르기로 치지 않는다
         if ((event.originalEvent.target as Element).closest('.mapboxgl-marker')) return;
+        if (placing) {
+          movePin(event.lngLat.lng, event.lngLat.lat);
+          return setLanded((n) => n + 1);
+        }
         const feature = event.features?.[0] as { properties?: { id?: string } } | undefined;
         const id = feature?.properties?.id;
         if (id) onGo(id, level === 'far' ? 'mood' : 'inside');
@@ -131,10 +162,10 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
         const near = cardNearness(width);
         event.target.getContainer().style.setProperty('--near', near.toFixed(3));
         setClose(near > 0);
-        if (event.originalEvent) onLevel(levelForWidth(width));
+        if (event.originalEvent && !placing) onLevel(levelForWidth(width));
       }}
       onMoveEnd={(event) => {
-        if (!event.originalEvent) return;
+        if (!event.originalEvent || placing) return;
         const { longitude, latitude, zoom } = event.viewState;
         const width = metersPerPixel(LAT, zoom) * size.width;
         if (levelForWidth(width) === 'far') return;
@@ -177,15 +208,49 @@ export default function MapboxView(props: MapViewProps & { token: string; onFail
         </Marker>
       ))}
 
-      {level === 'inside' && drops.map((drop, index) => {
+      {placing && mask && placingSpace && (
+        <Source id="placing" type="geojson" data={mask}>
+          <Layer id="placing-mask" type="fill" paint={{ 'fill-color': '#000000', 'fill-opacity': light ? 0.22 : 0.5, 'fill-emissive-strength': 1 }} />
+          <Layer id="placing-edge" type="line" layout={{ 'line-join': 'round' }} paint={{ 'line-color': light ? '#17181d' : '#ffffff', 'line-width': 1.5, 'line-opacity': 0.75, 'line-dasharray': [2, 2], 'line-emissive-strength': 1 }} />
+        </Source>
+      )}
+
+      {(level === 'inside' || placing) && drops.map((drop, index) => {
+        if (drop.id === placing?.dropId) return null; // 놓는 중인 곡은 큰 핀으로 따로 그린다
         const { x, y } = spots[index];
-        const [longitude, latitude] = offset(space.center, x, y - (BALLOON_HEIGHT / 2) * mpp);
+        const [longitude, latitude] = drop.pin ?? offset(space.center, x, y - (BALLOON_HEIGHT / 2) * mpp);
+        // 남쪽(화면 아래)의 앨범이 위에 놓인다
+        const depth = Math.max(-1, Math.min(1, ((latitude - space.center[1]) * METERS_PER_DEGREE) / spreadY));
         return (
-          <Marker key={drop.id} longitude={longitude} latitude={latitude} anchor="bottom" style={{ zIndex: playingId === drop.id ? 500 : Math.round(200 - (y / spreadY) * 100) }}>
+          <Marker key={drop.id} longitude={longitude} latitude={latitude} anchor="bottom" style={{ zIndex: playingId === drop.id ? 500 : Math.round(200 - depth * 100) }}>
             <Balloon drop={drop} song={songs.get(drop.songId)!} index={index} playing={playingId === drop.id} fresh={freshId === drop.id} away={awayId === drop.id} onTap={onTap} />
           </Marker>
         );
       })}
+
+      {me && (
+        // 앵커가 바뀌면 표시를 새로 만든다 (지도 도구는 처음 정한 앵커를 유지한다)
+        <Marker key={compactMe ? 'dot' : 'pin'} longitude={me.position[0]} latitude={me.position[1]} anchor={compactMe ? 'center' : 'bottom'} style={{ zIndex: 600, pointerEvents: 'none' }}>
+          <MyPin photo={me.photo} compact={compactMe} />
+        </Marker>
+      )}
+
+      {placing && placingDrop && (
+        <Marker longitude={placing.pin[0]} latitude={placing.pin[1]} anchor="bottom" draggable style={{ zIndex: 700 }}
+          onDragStart={() => setDragging(true)}
+          onDrag={(event) => movePin(event.lngLat.lng, event.lngLat.lat)}
+          onDragEnd={() => {
+            setDragging(false);
+            setLanded((n) => n + 1);
+            // 경계에 걸려 핀이 화면 가장자리 밖에 놓이면 지도가 따라간다
+            const map = mapRef.current;
+            if (!map) return;
+            const { x, y } = map.project(placing.pin);
+            if (x < 44 || x > size.width - 44 || y < 120 || y > size.height - insets.inside.bottom + 20) map.easeTo({ center: placing.pin, duration: 600 });
+          }}>
+          <PlacePin artwork={songs.get(placingDrop.songId)!.artwork} color={MOODS[placingDrop.moods[0]]?.color ?? NEUTRAL_COLOR} dragging={dragging} landed={landed} />
+        </Marker>
+      )}
     </Map>
   );
 }

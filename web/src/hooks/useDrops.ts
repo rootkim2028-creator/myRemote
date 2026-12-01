@@ -118,6 +118,9 @@ export function useDrops() {
     });
   }, []);
 
+  const setPin = useCallback((id: string, pin: [number, number]) =>
+    setSaved((s) => ({ ...s, drops: s.drops.map((d) => (d.id === id ? { ...d, pin } : d)) })), []);
+
   // 곡당 1인 1회. null이면 취소.
   const setReaction = useCallback((dropId: string, index: number | null) => {
     setSaved((s) => {
@@ -145,5 +148,5 @@ export function useDrops() {
   // 로그인하지 않은 환경에서 쓰는 저장곡과 반응. 로그인하면 useLibrary가 계정으로 옮긴다.
   const local = { bookmarks: saved.bookmarks, reactions: saved.reactions, setBookmark, setReaction, clear: clearLibrary };
 
-  return { drops, songs, local, discover, placeOf, addDrop, removeDrop, reset, retryReview };
+  return { drops, songs, local, discover, placeOf, addDrop, removeDrop, reset, retryReview, setPin };
 }
