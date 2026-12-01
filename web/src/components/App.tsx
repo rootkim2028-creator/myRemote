@@ -368,7 +368,7 @@ export default function App() {
   const focusDrop = focused && drops.find((d) => d.id === focused.dropId);
   // 지도 영역의 가운데. 곡명과 닫기 버튼이 시트에 가리지 않게 올린다
   const sheetTop = height - sheetInset + 12;
-  const focusCenter = Math.round(Math.min((TOP_INSET + sheetTop) / 2 - 12, sheetTop - (height < 700 ? 145 : 175)));
+  const focusCenter = Math.round(Math.min((TOP_INSET + sheetTop) / 2 - 12, sheetTop - (height < 700 ? 170 : 215)));
 
   const step = (direction: 1 | -1) => {
     const list = library === 'mine' ? mine : newest;

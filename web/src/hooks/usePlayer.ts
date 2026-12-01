@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const AAC = 'audio/mp4; codecs="mp4a.40.2"';
+const PREVIEW_SECONDS = 30;
 const UNSUPPORTED = '이 브라우저는 미리듣기 음원(AAC)을 재생할 수 없어요. Chrome이나 Safari에서 열어주세요.';
 
 export function usePlayer(onError: (message: string) => void, onEnded?: () => void) {
@@ -89,13 +90,29 @@ export function usePlayer(onError: (message: string) => void, onEnded?: () => vo
 
   const getTime = useCallback(() => {
     const audio = audioRef.current;
-    return { time: audio?.currentTime ?? 0, duration: audio?.duration || 30 };
+    const duration = audio?.duration;
+    return {
+      time: audio?.currentTime ?? 0,
+      duration: duration && Number.isFinite(duration) ? duration : PREVIEW_SECONDS,
+    };
+  }, []);
+
+  const seekTo = useCallback((seconds: number) => {
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(seconds)) return;
+    const actualDuration = audio.duration;
+    const duration = actualDuration && Number.isFinite(actualDuration) ? actualDuration : PREVIEW_SECONDS;
+    try {
+      audio.currentTime = Math.max(0, Math.min(seconds, duration));
+    } catch {
+      // 오디오 메타데이터가 준비되기 전에는 브라우저가 seek를 거부할 수 있다.
+    }
   }, []);
 
   /** 이 곡이 지금 재생(또는 불러오는) 중인지. 상태 갱신을 기다리지 않고 바로 확인한다. */
   const isOn = useCallback((id: string) => currentRef.current === id && audioRef.current?.paused === false, []);
 
-  return { current, playing, toggle, stop, getTime, isOn };
+  return { current, playing, toggle, stop, getTime, seekTo, isOn };
 }
 
 export type Player = ReturnType<typeof usePlayer>;
