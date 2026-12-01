@@ -321,7 +321,7 @@ export default function App() {
       case 'spotify':
         return setSpotifyOpen(true);
       case 'react':
-        if (saves.setReaction(intent.dropId, intent.on ? intent.index : null) && resumed) notify('반응을 남겼어요');
+        if (saves.setReaction(intent.dropId, intent.index, intent.on) && resumed) notify('반응을 반영했어요');
         return;
       case 'bookmark': {
         const drop = drops.find((d) => d.id === intent.dropId);
@@ -667,7 +667,7 @@ export default function App() {
           now={now}
           myReaction={member ? myReactions[card.id] : undefined}
           player={player}
-          onReact={(i) => requireLogin({ type: 'react', dropId: card.id, index: i, on: !(member && myReactions[card.id] === i) })}
+          onReact={(i) => requireLogin({ type: 'react', dropId: card.id, index: i, on: !(member && myReactions[card.id]?.includes(i)) })}
           onStep={step}
           onClose={() => setCardId(null)}
           origin={cardOrigin}

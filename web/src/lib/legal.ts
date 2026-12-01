@@ -1,6 +1,6 @@
 // 약관·개인정보처리방침 초안. 지금 앱이 실제로 하는 일을 기준으로 썼고 법률 검토는 받지 않았다.
 // 공개 전에 문의처·시행일을 채우고 검토를 받는다. 앱의 동작이 바뀌면 함께 고친다.
-export type LegalType = 'privacy' | 'terms';
+export type LegalType = 'privacy' | 'terms' | 'weather';
 
 export const LEGAL: Record<LegalType, { title: string; sections: { title: string; lines: string[] }[] }> = {
   privacy: {
@@ -20,8 +20,14 @@ export const LEGAL: Record<LegalType, { title: string; sections: { title: string
       { title: '2. 가입', lines: ['만 14세 이상이 Google 계정으로 가입할 수 있습니다.', '닉네임은 다른 이용자와 겹칠 수 없습니다.'] },
       { title: '3. 남길 수 없는 내용', lines: ['욕설, 혐오·차별, 특정인 비방', '다른 사람의 개인정보나 위치', '폭력 위협, 선정적 표현, 불법 행위 조장', '정치·젠더·지역 갈등 유도, 광고·스팸, 사칭'] },
       { title: '4. 운영', lines: ['위반하는 닉네임은 사용할 수 없고, 위반하는 한줄평은 가려질 수 있습니다.', '자세한 기준은 한줄평 운영 원칙을 따릅니다.'] },
-      { title: '5. 음악', lines: ['미리듣기와 앨범 이미지는 Apple iTunes가 제공합니다 (provided courtesy of iTunes).', '전체 곡은 각 음악 서비스에서 들을 수 있습니다.'] },
+      { title: '5. 음악', lines: ['미리듣기와 앨범 이미지는 Apple iTunes가 제공합니다 (provided courtesy of iTunes).', '곡 화면의 Apple Music 링크에서 전체 곡을 확인할 수 있습니다.'] },
       { title: '6. 탈퇴와 문의', lines: ['언제든 프로필에서 탈퇴할 수 있습니다.', '문의처: 준비 중'] },
+    ],
+  },
+  weather: {
+    title: '날씨 데이터 출처',
+    sections: [
+      { title: '데이터 이용 안내', lines: ['서울의 현재 날씨 정보를 불러와 비·눈 시각 효과를 표시합니다.', '날씨 값은 비·눈 효과를 구분하는 용도로 분류해 사용합니다.'] },
     ],
   },
 };

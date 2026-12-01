@@ -181,13 +181,8 @@ img { display: block; background: var(--raised); }
 .weather-switch.mode-demo i { background: #c9edff; box-shadow: 0 0 9px rgb(121 205 255 / 0.55); }
 .weather-switch.mode-auto i, .weather-switch.mode-demo i { translate: 44px 0; }
 .weather-switch.mode-auto b, .weather-switch.mode-demo b { right: auto; left: 10px; color: #113044; }
-.weather-credit summary { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 1px solid rgb(var(--ink-rgb) / 0.16); border-radius: 50%; background: rgb(var(--panel-rgb) / 0.85); color: var(--text); }
-.weather-credit { position: relative; flex: none; }
-.top .weather-credit { pointer-events: auto; }
-.weather-credit summary { list-style: none; cursor: pointer; font: 600 14px Georgia, serif; color: var(--muted); }
-.weather-credit summary::-webkit-details-marker { display: none; }
-.weather-credit > span { position: absolute; z-index: 5; top: 38px; right: 0; width: max-content; max-width: min(280px, calc(100vw - 96px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.4); color: var(--muted); font-size: 11px; line-height: 1.5; }
-.weather-credit a { color: var(--text); text-decoration: underline; }
+/* AUTO는 바탕이 화면색이라 글자도 화면 글자색을 쓴다. 눈 시연은 하늘색 바탕에 남색 글자 */
+.weather-switch.mode-auto b { color: var(--text); }
 .brand h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.04em; }
 .brand em { color: var(--amber); font-style: normal; }
 /* Spotify에서 모아 듣기 (저장한 곡 화면, 곡 화면 팝업) */
@@ -423,9 +418,9 @@ blockquote .card-memo { font-size: 22px; font-weight: 600; line-height: 1.4; let
 .reactions button { height: 44px; border-radius: 13px; border: 1px solid transparent; background: rgb(var(--ink-rgb) / 0.07); font-size: 15px; }
 .reactions b { font-size: 13px; font-weight: 500; }
 .reactions button.on { border-color: var(--amber); color: var(--amber-text); }
-.card-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; font-size: 12px; color: rgb(var(--ink-rgb) / 0.72); }
-.card-links a:hover { color: var(--amber-text); }
 .courtesy { margin-top: 8px; text-align: center; font-size: 10.5px; color: var(--muted); }
+.apple-line { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 12px; font-size: 9.5px; }
+.apple-line a { padding: 3px 0; text-decoration: underline; text-underline-offset: 2px; color: rgb(var(--ink-rgb) / 0.72); }
 /* 낮은 화면에서도 곡 화면이 한눈에 들어오게 간격과 앨범 크기를 줄인다 */
 @media (max-height: 760px) {
   .card-main { padding-block: 0; }
@@ -437,8 +432,8 @@ blockquote .card-memo { font-size: 22px; font-weight: 600; line-height: 1.4; let
   .card-title { margin-bottom: 6px; }
   .song-save-button { height: 32px; }
   .transport { margin: 2px 0 8px; }
-  .card-links { margin-top: 10px; }
   .courtesy { margin-top: 4px; }
+  .apple-line { margin-top: 6px; }
 }
 
 .compose { overflow: hidden; }
@@ -529,6 +524,7 @@ legend { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
 .legal-body section { padding: 14px; border-radius: 14px; background: rgb(var(--ink-rgb) / 0.04); border: 1px solid var(--line); }
 .legal-body h3 { margin-bottom: 6px; font-size: 12.5px; font-weight: 600; }
 .legal-body p { font-size: 12px; line-height: 1.65; color: rgb(var(--ink-rgb) / 0.72); word-break: keep-all; }
+.legal-body a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .legal-foot { padding: 10px 20px calc(16px + env(safe-area-inset-bottom)); }
 
 /* 마이페이지와 그 안의 목록 (홈즈의 마이페이지 구성을 따름) */
@@ -542,6 +538,7 @@ legend { margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
 .profile-card div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .profile-card b { font-size: 18px; font-weight: 600; line-height: 1.3; word-break: keep-all; }
 .profile-card small { font-size: 12px; font-weight: 300; color: var(--muted); line-height: 1.5; }
+.weather-source-link { display: inline-flex; align-items: center; gap: 4px; }
 .pill { flex: none; padding: 6px 13px; border-radius: 99px; border: 1px solid rgb(var(--ink-rgb) / 0.16); font-size: 12px; font-weight: 500; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tiles button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 12px 14px; font-size: 13px; font-weight: 600; }

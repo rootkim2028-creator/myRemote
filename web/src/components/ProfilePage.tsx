@@ -96,6 +96,8 @@ export default function ProfilePage({ auth, savedCount, mineCount, onLogin, onOp
           <button type="button" className="press" onClick={() => setLegal('privacy')}>개인정보처리방침</button>
           <span aria-hidden="true">·</span>
           <button type="button" className="press" onClick={() => setLegal('terms')}>이용약관</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="press weather-source-link" onClick={() => setLegal('weather')}><span aria-hidden="true">🌦️</span>날씨 데이터 출처</button>
         </div>
 
         {signedIn && (
