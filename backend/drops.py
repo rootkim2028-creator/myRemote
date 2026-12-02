@@ -24,8 +24,6 @@ router = APIRouter(prefix="/api/drops", tags=["드랍"])
 
 DROP_ID = r"^u-[0-9a-f]{32}$"
 MOODS = {"dawn", "dream", "energy", "excite", "calm", "lonely", "comfort", "focus"}
-RECENT = 500  # 지도에 보낼 최근 드랍 수
-MINE = 200
 PAGE = 1000  # Supabase가 한 번에 돌려주는 최대 줄 수
 MAX_PAGES = 20
 WINDOW = timedelta(minutes=10)
@@ -124,14 +122,17 @@ async def _picks(everyone: dict | None) -> dict:
     return picks.top_songs(rows, everyone if everyone is not None else await _counts(None), now)
 
 
-@router.get("", summary="최근 드랍, 반응 수, 앨범 카드의 픽")
+@router.get("", summary="전체 드랍, 반응 수, 앨범 카드의 픽")
 async def feed(user: dict | None = Depends(optional_user)):
     viewer = user["id"] if user else None
-    rows = await _rows(order="created_at.desc", limit=str(RECENT))
-    if viewer:  # 내 드랍은 오래됐어도 보여준다
-        mine = await _rows(user_id=f"eq.{viewer}", order="created_at.desc", limit=str(MINE))
-        seen = {row["id"] for row in rows}
-        rows += [row for row in mine if row["id"] not in seen]
+    rows = []
+    offset = 0
+    while True:
+        page = await _rows(order="created_at.desc,id.desc", limit=str(PAGE), offset=str(offset))
+        rows.extend(page)
+        if len(page) < PAGE:
+            break
+        offset += len(page)
     counts = await _counts(viewer)
     return {"drops": [_public(row, viewer) for row in rows], "reactions": counts,
             "picks": await _picks(None if viewer else counts)}

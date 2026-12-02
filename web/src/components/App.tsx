@@ -137,7 +137,7 @@ export default function App() {
     if (row && chip) row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
   }, [spaceId]);
 
-  // 24시간이 지난 드랍이 빠지도록 1분마다 다시 계산
+  // 현재 시간에 따른 공간 무드가 갱신되도록 1분마다 다시 계산한다
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
@@ -145,7 +145,7 @@ export default function App() {
 
   const spaces = useMemo(() => SPACES.map((space) => {
     const history = drops.filter((d) => d.spaceId === space.id);
-    const list = history.filter((d) => now - d.createdAt < WINDOW_MS);
+    const list = history.filter((d) => d.createdAt <= now);
     return {
       space,
       // 뱃지 유지 규칙에는 24시간이 지난 곡도 필요해 전체 기록을 넘긴다
@@ -561,7 +561,7 @@ export default function App() {
             <b>공간 DJ</b>
             <p>{level === 'far'
               ? `지금 곡이 가장 많이 모인 곳은 ${busiest.space.name}. '${busiest.mood.badge}' 무드예요.`
-              : djLine(space, here.drops, mood)}</p>
+              : djLine(space, here.drops.filter((drop) => now - drop.createdAt < WINDOW_MS), mood)}</p>
           </div>
         }
         footer={
